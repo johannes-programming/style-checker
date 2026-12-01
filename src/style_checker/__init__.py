@@ -40,11 +40,13 @@ import contextlib
 import glob
 import os
 import sys
-from collections import abc
 from importlib import metadata
-from typing import Any, TextIO
+from typing import TYPE_CHECKING, Any, TextIO
 
 from style_checker import _declarations
+
+if TYPE_CHECKING:
+    from collections import abc
 
 ERRMSG_DEFAULT: str
 

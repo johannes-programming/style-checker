@@ -44,12 +44,13 @@ import symtable
 import tokenize
 from bisect import bisect_left
 from collections import Counter
-from collections import abc as collections_abc
-from collections.abc import Iterator
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
-from typing import Self
+from typing import TYPE_CHECKING, Self
+
+if TYPE_CHECKING:
+    from collections import abc
 
 _MODERN_TYPING_ALIASES: dict[str, str]
 
@@ -133,14 +134,16 @@ class _LineIssues:
         self.by_line.setdefault(line, {}).setdefault(rule, set()).add(detail)
 
     def names(
-        self: Self, /, rule: _Rule, findings: Iterator[tuple[int, str]]
+        self: Self, /, rule: _Rule, findings: abc.Iterator[tuple[int, str]]
     ) -> None:
         line: int
         name: str
         for line, name in findings:
             self.add(line, rule, repr(name))
 
-    def violations(self: Self, /, path: str) -> Iterator[FunctionViolation]:
+    def violations(
+        self: Self, /, path: str
+    ) -> abc.Iterator[FunctionViolation]:
         description: str
         detail: str
         details: set[str]
@@ -197,7 +200,7 @@ class _SourceLocations:
         self: Self,
         /,
         node: ast.expr | ast.arg | ast.stmt,
-    ) -> Iterator[tokenize.TokenInfo]:
+    ) -> abc.Iterator[tokenize.TokenInfo]:
         column: int
         line: int
         start: int
@@ -246,7 +249,7 @@ class _SourceLocations:
 
     def exception_name(self: Self, /, node: ast.ExceptHandler) -> int:
         token: tokenize.TokenInfo
-        tokens: Iterator[tokenize.TokenInfo]
+        tokens: abc.Iterator[tokenize.TokenInfo]
         assert node.type is not None
         tokens = self.after(node.type)
         for token in tokens:
@@ -408,7 +411,7 @@ def _check_module_all(
     _: int
     greatest: str | None
     index: int
-    indices: Iterator[int]
+    indices: abc.Iterator[int]
     item: ast.expr
     line: int
     matches: list[tuple[int, ast.stmt]]
@@ -1461,7 +1464,7 @@ def _check_scope(
     exempt: set[str]
     facts: _FunctionBodyFacts
     final_names: set[str]
-    findings: Iterator[tuple[int, str]]
+    findings: abc.Iterator[tuple[int, str]]
     greatest: str
     index: int
     is_module: bool
@@ -1858,7 +1861,7 @@ class _AnnotationBindings(_FunctionBodyFacts):
         return result
 
 
-def _union_members(node: ast.expr) -> Iterator[ast.expr]:
+def _union_members(node: ast.expr) -> abc.Iterator[ast.expr]:
     if isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitOr):
         yield from _union_members(node.left)
         yield from _union_members(node.right)
@@ -1890,7 +1893,7 @@ class _ModernAnnotations(ast.NodeVisitor):
     def _normalize_unions(self: Self, /, node: ast.expr) -> ast.expr:
         """Compare type unions associatively, but not runtime value operations."""
         member: ast.expr
-        members: Iterator[ast.expr]
+        members: abc.Iterator[ast.expr]
         name: str | None
         result: ast.expr
         if isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitOr):
@@ -2055,7 +2058,7 @@ class _ModernAnnotations(ast.NodeVisitor):
         self: Self, /, node: ast.expr, quoted_line: int | None = None
     ) -> None:
         child: ast.expr
-        children: Iterator[ast.expr]
+        children: abc.Iterator[ast.expr]
         line: int
         member: ast.expr
         members: list[ast.expr]
@@ -2451,7 +2454,7 @@ def _check_prefix(
 
 
 def check_file(
-    path: str, *, ignore: collections_abc.Iterable[str] = ()
+    path: str, *, ignore: abc.Iterable[str] = ()
 ) -> list[FunctionViolation]:
     checker: _FunctionChecker
     ignored: frozenset[str]
@@ -2488,8 +2491,8 @@ def scan(
     file: str,
     errmsg: str,
     *,
-    ignore: collections_abc.Iterable[str] = (),
-) -> Iterator[str]:
+    ignore: abc.Iterable[str] = (),
+) -> abc.Iterator[str]:
     line: str
     violation: FunctionViolation
     violations: list[FunctionViolation]

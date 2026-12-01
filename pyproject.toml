@@ -6,7 +6,7 @@ requires = [
 
 [project]
 name = "style-checker"
-version = "0.2.37"
+version = "0.2.38"
 description = "Check style."
 readme = "README.rst"
 keywords = []
@@ -47,6 +47,7 @@ lint.select = [
     "PLE0605",
     "RUF022",
     "RUF068",
+    "TC",
     "UP035",
 ]
 
