@@ -3,17 +3,19 @@ from __future__ import annotations
 __all__: list[str] = ["main", "parse_args", "run"]
 
 import argparse
-import io
 import logging
 import sys
 import tomllib
-from collections import abc
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import tomli_w
 from packaging.requirements import Requirement
 from packaging.utils import canonicalize_name
+
+if TYPE_CHECKING:
+    import io
+    from collections import abc
 
 
 def main(args: abc.Iterable[str] | None = None) -> int:

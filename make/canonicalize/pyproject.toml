@@ -30,6 +30,7 @@ dependencies = [
     "packaging<27,>=26.3",
     "tomli-w<2,>=1.2",
 ]
+urls = {}
 
 [tool.ruff]
 line-length = 79
@@ -43,6 +44,7 @@ lint.select = [
     "PLE0605",
     "RUF022",
     "RUF068",
+    "TC",
     "UP035",
 ]
 

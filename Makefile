@@ -1,8 +1,11 @@
 .ONESHELL:
-.PHONY: all add amend beautiful beautiful-other beautiful-py beautiful-toml black build canonicalize clean commit commit-version dist echo isort jacobus jacobus-other jacobus-py jacobus-toml logs make-style-checker py311 py312 py313 py314 py315 pypi pyproject-fmt rebase reset ruff test toml-sorted upload version
+.NOTPARALLEL:
+.PHONY: all add amend beautiful beautiful-other beautiful-py beautiful-toml black build canonicalize clean commit commit-version dist echo isort jacobus jacobus-other jacobus-py jacobus-toml logs make-style-checker py311 py312 py313 py314 py315 pypi pyproject-fmt rebase reset ruff ruff-unsafe test test-version toml-sorted upload version
 SHELL := /bin/zsh
+.SHELLFLAGS := -ec
 
-all: beautiful commit-version
+all: beautiful
+	$(MAKE) commit-version;
 
 add:
 	git add -A;
@@ -26,10 +29,10 @@ black: make-style-checker
 
 build: beautiful make-style-checker
 	conda run -n make-style-checker pip install 'build<2,>=1.3' >/dev/null;
-	conda run -n make-style-checker python -m build;
+	conda run -n make-style-checker python -m build >/dev/null;
 
 canonicalize: make-style-checker
-	conda run -n make-style-checker pip install -e make/canonicalize;
+	conda run -n make-style-checker pip install -e make/canonicalize >/dev/null;
 	conda run -n make-style-checker python -m canonicalize -- .;
 
 clean:
@@ -91,12 +94,13 @@ py314:
 py315:
 	conda run -n base python make/env.py --python=3.15 -- py315;
 
-pypi: dist upload
+pypi: dist
+	$(MAKE) upload;
 
 pyproject-fmt: make-style-checker
 	conda run -n make-style-checker pip install "pyproject-fmt<3,>=2.30";
 	conda run -n make-style-checker pyproject-fmt pyproject.toml >/dev/null 2>/dev/null || conda run -n make-style-checker pyproject-fmt --check pyproject.toml;
-	conda run -n make-style-checker pyproject-fmt make/canonicalize/pyproject.toml >/dev/null 2>/dev/null || conda run -n make-style-checker pyproject-fmt --check pyproject.toml;
+	conda run -n make-style-checker pyproject-fmt make/canonicalize/pyproject.toml >/dev/null 2>/dev/null || conda run -n make-style-checker pyproject-fmt --check make/canonicalize/pyproject.toml;
 
 rebase:
 	git rebase --empty=drop --interactive $(PARAMS);
@@ -109,23 +113,29 @@ ruff: make-style-checker logs
 	conda run -n make-style-checker ruff check --fix . >logs/ruff-fix-out.txt 2>logs/ruff-fix-err.txt;
 	conda run -n make-style-checker ruff format . >logs/ruff-format-out.txt 2>logs/ruff-format-err.txt;
 
-test: dist make-style-checker logs
+ruff-unsafe: make-style-checker
+	conda run -n make-style-checker ruff check --fix --unsafe-fixes .;
+
+test: IGNORE_FAILURE := || true
+test-version: IGNORE_FAILURE :=
+
+test test-version: dist make-style-checker logs
 	conda run -n base python make/env.py --python=3.11 --recreate self-style-checker >/dev/null;
 	conda run -n self-style-checker pip install -e .;
 	conda run -n self-style-checker python -m style_checker --exclude "tests/examples/**/*.py" -- "**/*.py" > logs/self-out.txt 2> logs/self-err.txt || true;
-	conda run -n make-style-checker pip install "style-checker<0.3,>=0.2.39";
-	conda run -n make-style-checker python -m style_checker --exclude 'tests/examples/**/*.py' -- "**/*.py" > logs/style-out.txt 2> logs/style-err.txt || true;
+	conda run -n make-style-checker pip install "style-checker<0.3,>=0.2.40";
+	conda run -n make-style-checker python -m style_checker --exclude 'tests/examples/**/*.py' -- "**/*.py" > logs/style-out.txt 2> logs/style-err.txt $(IGNORE_FAILURE);
 	conda run -n base python make/env.py --python=3.11 --recreate -- mypy-style-checker >/dev/null;
 	conda run -n mypy-style-checker pip install dist/*.tar.gz >/dev/null;
-	conda run -n mypy-style-checker python run_introspection.py > logs/introspection-out.txt 2> logs/introspection-err.txt || true;
+	conda run -n mypy-style-checker python run_introspection.py > logs/introspection-out.txt 2> logs/introspection-err.txt $(IGNORE_FAILURE);
 	conda run -n mypy-style-checker pip install "mypy<3,>=2.4" >/dev/null;
-	conda run -n mypy-style-checker python -m mypy --strict -p style_checker > logs/mypy-pkg-out.txt 2> logs/mypy-pkg-err.txt || true;
-	conda run -n mypy-style-checker python -m mypy --exclude build --exclude dist --exclude make --exclude tests/examples --strict . > logs/mypy-dir-out.txt 2> logs/mypy-dir-err.txt || true;
+	conda run -n mypy-style-checker python -m mypy --strict -p style_checker > logs/mypy-pkg-out.txt 2> logs/mypy-pkg-err.txt $(IGNORE_FAILURE);
+	conda run -n mypy-style-checker python -m mypy --exclude build --exclude dist --exclude make --exclude tests/examples --strict . > logs/mypy-dir-out.txt 2> logs/mypy-dir-err.txt $(IGNORE_FAILURE);
 	conda run -n make-style-checker pip install "mypy<3,>=2.4" >/dev/null;
-	conda run -n make-style-checker python -m mypy --strict -- make > logs/mypy-make-out.txt 2> logs/mypy-make-err.txt || true;
+	conda run -n make-style-checker python -m mypy --strict -- make > logs/mypy-make-out.txt 2> logs/mypy-make-err.txt $(IGNORE_FAILURE);
 	conda run -n base python make/env.py --python=3.11 --recreate tests-style-checker >/dev/null;
 	conda run -n tests-style-checker pip install dist/*.tar.gz >/dev/null;
-	conda run -n tests-style-checker python run_tests.py > logs/tests-out.txt 2> logs/tests-err.txt || true;
+	conda run -n tests-style-checker python run_tests.py > logs/tests-out.txt 2> logs/tests-err.txt $(IGNORE_FAILURE);
 
 toml-sorted: make-style-checker
 	conda run -n make-style-checker pip install 'toml-sorted<3,>=2.2' >/dev/null;
@@ -137,4 +147,7 @@ upload: make-style-checker
 	conda run -n make-style-checker pip install 'twine<7,>=5.2' >/dev/null;
 	conda run -n make-style-checker twine upload 'dist/*';
 
-version: all pypi
+version:
+	$(MAKE) test-version;
+	$(MAKE) commit-version;
+	$(MAKE) upload;
