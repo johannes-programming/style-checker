@@ -1,3 +1,21 @@
+[ordinary_conditional_import_block]
+ans = "8: TYPE-TOP: declarations should appear at the beginning of the scope: 'value'!\n9: TYPE-VARS: variables requiring declarations should be declared: 'value'!\n"
+
+[ordinary_conditional_import_block.call]
+outmsg = "{line}: {rule}: {desc}!\n"
+
+[ordinary_conditional_import_block.code]
+"example.py" = "__all__: list[str] = [\"value\"]\n\nimport sys\n\nif sys.platform == \"linux\":\n    import os\n\nvalue: str\nvalue = os.name\n"
+
+[type_checking_import_blocks]
+ans = ""
+
+[type_checking_import_blocks.call]
+outmsg = "{line}: {rule}: {desc}!\n"
+
+[type_checking_import_blocks.code]
+"example.py" = "from __future__ import annotations\n\n__all__: list[str] = [\"make\"]\n\nimport typing\nfrom typing import TYPE_CHECKING\n\nif TYPE_CHECKING:\n    from collections.abc import Iterable\n\nif typing.TYPE_CHECKING:\n    from collections.abc import Sequence\n\nvalue: Iterable[int]\nvalue = []\n\n\ndef make() -> Sequence[int]:\n    return list(value)\n"
+
 [whitespace_all_physical_line_types]
 ans = "1: LINE-TW: physical lines should not end with trailing whitespace!\n2: LINE-TW: physical lines should not end with trailing whitespace!\n3: LINE-TW: physical lines should not end with trailing whitespace!\n5: LINE-TW: physical lines should not end with trailing whitespace!\n6: LINE-TW: physical lines should not end with trailing whitespace!\n9: LINE-NL: nonempty files should end with a linebreak!\n9: LINE-TW: physical lines should not end with trailing whitespace!\n"
 

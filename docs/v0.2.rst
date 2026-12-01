@@ -123,6 +123,8 @@ Only the following may precede that block:
 * A module or function docstring, if present. The docstring must be the first
     statement in its scope.
 * ``import`` statements.
+* Import-only ``if TYPE_CHECKING:`` blocks without an ``else`` branch
+    (including ``typing.TYPE_CHECKING`` and ``typing_extensions.TYPE_CHECKING``).
 * A module's ``__all__`` definition, which follows the special rules below.
 
 ``"TYPE-FIN"``

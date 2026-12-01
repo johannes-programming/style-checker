@@ -388,6 +388,20 @@ def _is_bare_name_declaration(node: ast.stmt) -> bool:
     )
 
 
+def _is_type_checking_import_block(node: ast.stmt) -> bool:
+    if not isinstance(node, ast.If) or node.orelse:
+        return False
+    if ast.unparse(node.test) not in {
+        "TYPE_CHECKING",
+        "typing.TYPE_CHECKING",
+        "typing_extensions.TYPE_CHECKING",
+    }:
+        return False
+    return all(
+        isinstance(stmt, (ast.Import, ast.ImportFrom)) for stmt in node.body
+    )
+
+
 def _is_module_all_statement(node: ast.stmt) -> bool:
     """Exclude ``__all__`` from the ordinary module-variable rules."""
     if isinstance(node, (ast.AnnAssign, ast.AugAssign)):
@@ -1493,6 +1507,7 @@ def _check_scope(
     )
     while start < len(ordering_body) and (
         isinstance(ordering_body[start], (ast.Import, ast.ImportFrom))
+        or _is_type_checking_import_block(ordering_body[start])
         or (is_module and _is_module_all_statement(ordering_body[start]))
     ):
         start += 1
