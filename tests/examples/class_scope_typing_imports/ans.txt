@@ -1,1 +1,2 @@
+7: IMP-ABC: collections.abc should be imported as a module!
 8: ALL-DEAD: unused module names should be listed in '__all__': 'Example'!

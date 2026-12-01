@@ -1,3 +1,82 @@
+[import_rules]
+ans = "2: IMP-TYPE\n3: IMP-TYPE\n10: IMP-ABC\n11: IMP-ABC\n13: IMP-ABC\n13: IMP-WILD\n15: IMP-TYPE\n16: IMP-ABC\n18: IMP-TYPE\n19: IMP-ABC\n"
+
+[import_rules.call]
+ignore = [
+    "ALL",
+    "TYPE",
+    "DEF",
+    "LINE",
+]
+outmsg = "{line}: {rule}\n"
+
+[import_rules.code]
+"example.py" = "__all__: list[str] = []\nimport typing\nimport os, typing as t\nfrom typing import Any\nfrom collections import abc\nimport collections.abc\nimport typing_extensions\nfrom .collections.abc import Iterable\nfrom collections.abc import (\n    Iterator,\n    Sequence as S,\n)\nfrom collections.abc import *\nclass Example:\n    import typing as ty\n    from collections.abc import Mapping\n    def method(self, /):\n        import typing\n        from collections.abc import Callable\n"
+
+[import_rules_ignore_exact]
+ans = "13: IMP-WILD\n"
+
+[import_rules_ignore_exact.call]
+ignore = [
+    "ALL",
+    "TYPE",
+    "DEF",
+    "LINE",
+    "IMP-ABC",
+    "IMP-TYPE",
+]
+outmsg = "{line}: {rule}\n"
+
+[import_rules_ignore_exact.code]
+"example.py" = "__all__: list[str] = []\nimport typing\nimport os, typing as t\nfrom typing import Any\nfrom collections import abc\nimport collections.abc\nimport typing_extensions\nfrom .collections.abc import Iterable\nfrom collections.abc import (\n    Iterator,\n    Sequence as S,\n)\nfrom collections.abc import *\nclass Example:\n    import typing as ty\n    from collections.abc import Mapping\n    def method(self, /):\n        import typing\n        from collections.abc import Callable\n"
+
+[import_rules_ignore_family]
+ans = ""
+
+[import_rules_ignore_family.call]
+ignore = [
+    "ALL",
+    "TYPE",
+    "DEF",
+    "LINE",
+    "IMP",
+]
+outmsg = "{line}: {rule}\n"
+
+[import_rules_ignore_family.code]
+"example.py" = "__all__: list[str] = []\nimport typing\nimport os, typing as t\nfrom typing import Any\nfrom collections import abc\nimport collections.abc\nimport typing_extensions\nfrom .collections.abc import Iterable\nfrom collections.abc import (\n    Iterator,\n    Sequence as S,\n)\nfrom collections.abc import *\nclass Example:\n    import typing as ty\n    from collections.abc import Mapping\n    def method(self, /):\n        import typing\n        from collections.abc import Callable\n"
+
+[nested_function_headers]
+ans = "7: LINE-DEF\n11: LINE-DEF\n13: LINE-DEF\n15: LINE-DEF\n17: LINE-DEF\n21: LINE-DEF\n24: LINE-DEF\n26: LINE-DEF\n37: LINE-DEF\n49: LINE-DEF\n51: LINE-DEF\n53: LINE-DEF\n"
+
+[nested_function_headers.call]
+ignore = [
+    "ALL",
+    "TYPE",
+    "DEF",
+    "LINE-DEEP",
+]
+outmsg = "{line}: {rule}\n"
+
+[nested_function_headers.code]
+"example.py" = "__all__: list[str] = []\nif True:\n    def outer():\n        if True:\n            pass\n        def inner():\n            if True:\n                pass\n            else:\n                pass\n            while False:\n                pass\n            for item in ():\n                pass\n            with context():\n                pass\n            try:\n                pass\n            except Exception:\n                pass\n            match 1:\n                case _:\n                    pass\n            def deeper():\n                pass\n            class Local:\n                def method(self, /):\n                    if True:\n                        pass\n        def simple():\n            return 1 if True else 0\n        class Local:\n            def method(self, /):\n                if True:\n                    pass\n                def inner():\n                    if True:\n                        pass\nclass Top:\n    def method(self, /):\n        if True:\n            pass\n        class Local:\n            def method(self, /):\n                while False:\n                    pass\n    async def method2(self, /):\n        async def inner():\n            async for item in stream():\n                pass\n            async with context():\n                pass\n            async def deeper():\n                pass\n"
+
+[nested_function_headers_ignore]
+ans = ""
+
+[nested_function_headers_ignore.call]
+ignore = [
+    "ALL",
+    "TYPE",
+    "DEF",
+    "LINE-DEEP",
+    "LINE-DEF",
+]
+outmsg = "{line}: {rule}\n"
+
+[nested_function_headers_ignore.code]
+"example.py" = "__all__: list[str] = []\nif True:\n    def outer():\n        if True:\n            pass\n        def inner():\n            if True:\n                pass\n            else:\n                pass\n            while False:\n                pass\n            for item in ():\n                pass\n            with context():\n                pass\n            try:\n                pass\n            except Exception:\n                pass\n            match 1:\n                case _:\n                    pass\n            def deeper():\n                pass\n            class Local:\n                def method(self, /):\n                    if True:\n                        pass\n        def simple():\n            return 1 if True else 0\n        class Local:\n            def method(self, /):\n                if True:\n                    pass\n                def inner():\n                    if True:\n                        pass\nclass Top:\n    def method(self, /):\n        if True:\n            pass\n        class Local:\n            def method(self, /):\n                while False:\n                    pass\n    async def method2(self, /):\n        async def inner():\n            async for item in stream():\n                pass\n            async with context():\n                pass\n            async def deeper():\n                pass\n"
+
 [ordinary_conditional_import_block]
 ans = "8: TYPE-TOP: declarations should appear at the beginning of the scope: 'value'!\n9: TYPE-VARS: variables requiring declarations should be declared: 'value'!\n"
 
@@ -8,7 +87,7 @@ outmsg = "{line}: {rule}: {desc}!\n"
 "example.py" = "__all__: list[str] = [\"value\"]\n\nimport sys\n\nif sys.platform == \"linux\":\n    import os\n\nvalue: str\nvalue = os.name\n"
 
 [type_checking_import_blocks]
-ans = ""
+ans = "5: IMP-TYPE: members of typing should be imported directly!\n9: IMP-ABC: collections.abc should be imported as a module!\n12: IMP-ABC: collections.abc should be imported as a module!\n"
 
 [type_checking_import_blocks.call]
 outmsg = "{line}: {rule}: {desc}!\n"

@@ -1,4 +1,5 @@
 5: DEF-RPLC: parameters should not be reassigned: 'value'!
+9: LINE-DEF: nested functions should not contain compound statements!
 17: DEF-RPLC: parameters should not be reassigned: 'value'!
 18: DEF-RPLC: parameters should not be reassigned: 'value'!
 20: DEF-RPLC: parameters should not be reassigned: 'value'!

@@ -1,4 +1,4 @@
 ignore = [
-    "SYM-WILD",
+    "IMP-WILD",
 ]
 outmsg = "{line}: {rule}: {desc}!\n"

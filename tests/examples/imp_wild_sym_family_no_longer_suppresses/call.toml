@@ -1,0 +1,4 @@
+ignore = [
+    "SYM",
+]
+outmsg = "{line}: {rule}: {desc}!\n"

@@ -1,0 +1,6 @@
+2: IMP-WILD: wildcard imports should not be used!
+3: IMP-WILD: wildcard imports should not be used!
+4: IMP-WILD: wildcard imports should not be used!
+5: IMP-WILD: wildcard imports should not be used!
+6: IMP-ABC: collections.abc should be imported as a module!
+6: IMP-WILD: wildcard imports should not be used!

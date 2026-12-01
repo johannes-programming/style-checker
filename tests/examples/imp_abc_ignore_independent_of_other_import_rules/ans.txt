@@ -1,0 +1,2 @@
+2: IMP-TYPE: members of typing should be imported directly!
+3: IMP-WILD: wildcard imports should not be used!

@@ -1,1 +1,2 @@
+2: IMP-TYPE: members of typing should be imported directly!
 4: TYPE-UPDT: annotations should use modern alternatives to typing aliases: 'Iterable'!

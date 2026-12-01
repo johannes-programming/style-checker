@@ -1,0 +1,5 @@
+3: IMP-ABC: collections.abc should be imported as a module!
+5: IMP-ABC: collections.abc should be imported as a module!
+7: IMP-ABC: collections.abc should be imported as a module!
+9: IMP-ABC: collections.abc should be imported as a module!
+12: IMP-ABC: collections.abc should be imported as a module!

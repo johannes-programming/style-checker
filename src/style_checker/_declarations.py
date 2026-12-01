@@ -52,7 +52,23 @@ from typing import TYPE_CHECKING, Self
 if TYPE_CHECKING:
     from collections import abc
 
+_COMPOUND_STATEMENTS: tuple[type[ast.stmt], ...]
 _MODERN_TYPING_ALIASES: dict[str, str]
+
+_COMPOUND_STATEMENTS = (
+    ast.AsyncFor,
+    ast.AsyncFunctionDef,
+    ast.AsyncWith,
+    ast.ClassDef,
+    ast.For,
+    ast.FunctionDef,
+    ast.If,
+    ast.Match,
+    ast.Try,
+    ast.TryStar,
+    ast.While,
+    ast.With,
+)
 
 
 @dataclass(frozen=True)
@@ -78,13 +94,16 @@ class _Rule(Enum):
     LINE_STMT = (
         "simple statements should start at the beginning of a physical line"
     )
+    LINE_DEF = "nested functions should not contain compound statements"
     ALL_TOP = "'__all__' should precede imports"
     ALL_ONCE = "'__all__' should be defined exactly once"
     TYPE_ALL = "'__all__' should be annotated as 'list[str]'"
     ALL_LIST = "'__all__' should be assigned a list literal"
     ALL_STR = "'__all__' items should be string literals"
     ALL_SORT = "'__all__' items should be in alphabetical order"
-    SYM_WILD = "wildcard imports should not be used"
+    IMP_TYPE = "members of typing should be imported directly"
+    IMP_ABC = "collections.abc should be imported as a module"
+    IMP_WILD = "wildcard imports should not be used"
     SYM_SEMI = "semicolons should not be used"
     TYPE_UPDT = "annotations should use modern alternatives to typing aliases"
     TYPE_NONE = "None should be the last member of a union annotation"
@@ -602,12 +621,18 @@ class _FunctionBodyFacts(ast.NodeVisitor):
         self.typevar_bindings: set[str] = set()
         self.typevar_factories: set[str] = set()
         self.typevar_modules: set[str] = {"typing", "typing_extensions"}
+        self.abc_imports: set[int] = set()
+        self.typing_imports: set[int] = set()
         self.wildcard_imports: set[int] = set()
 
     def import_issues(self: Self, /, issues: _LineIssues) -> None:
         line: int
+        for line in sorted(self.abc_imports):
+            issues.add(line, _Rule.IMP_ABC)
+        for line in sorted(self.typing_imports):
+            issues.add(line, _Rule.IMP_TYPE)
         for line in sorted(self.wildcard_imports):
-            issues.add(line, _Rule.SYM_WILD)
+            issues.add(line, _Rule.IMP_WILD)
 
     def _non_variable(self: Self, /, name: str, line: int) -> None:
         self.non_variable_bindings.add(name)
@@ -666,6 +691,8 @@ class _FunctionBodyFacts(ast.NodeVisitor):
                 alias.asname or alias.name.split(".", 1)[0],
                 alias.end_lineno or alias.lineno,
             )
+            if alias.name == "typing":
+                self.typing_imports.add(alias.lineno)
             if alias.name in {"typing", "typing_extensions"}:
                 self.typevar_modules.add(alias.asname or alias.name)
 
@@ -675,6 +702,8 @@ class _FunctionBodyFacts(ast.NodeVisitor):
         if node.level == 0 and node.module == "__future__":
             return  # Compiler directives do not bind runtime names.
         for alias in node.names:
+            if node.level == 0 and node.module == "collections.abc":
+                self.abc_imports.add(alias.lineno)
             if alias.name == "*":
                 self.wildcard_imports.add(alias.lineno)
             else:
@@ -1275,7 +1304,6 @@ def _physical_line_issues(
     line: int
     lines: list[str]
     node: ast.AST
-    node_types: tuple[type[ast.stmt], ...]
     nodes: list[ast.AST]
     parent: str
     previous_end: int
@@ -1287,20 +1315,6 @@ def _physical_line_issues(
     trailing: set[int]
     used: set[int]
     width: int
-    node_types = (
-        ast.AsyncFor,
-        ast.AsyncFunctionDef,
-        ast.AsyncWith,
-        ast.ClassDef,
-        ast.For,
-        ast.FunctionDef,
-        ast.If,
-        ast.Match,
-        ast.Try,
-        ast.TryStar,
-        ast.While,
-        ast.With,
-    )
 
     lines = source.split("\n")
     nodes = list(ast.walk(module))
@@ -1312,7 +1326,7 @@ def _physical_line_issues(
             text = lines[node.lineno - 1]
             text = text.encode("utf-8")[: node.col_offset].decode("utf-8")
             starts.add((node.lineno, len(text)))
-            if not isinstance(node, node_types):
+            if not isinstance(node, _COMPOUND_STATEMENTS):
                 simple_starts.add((node.lineno, len(text)))
     groups = []
     used = set()
@@ -2209,7 +2223,8 @@ class _FunctionChecker(ast.NodeVisitor):
         self.locations = _SourceLocations(source)
         self.issues = _LineIssues(ignore)
         self.external_assignments: dict[int, dict[str, int]] = {}
-        self.in_class: bool = False
+        # Nearest enclosing class (True), function (False), or neither.
+        self.in_class: bool | None = None
         self.final_imports: set[str] = set()
 
     def visit_Module(self: Self, /, node: ast.Module) -> None:
@@ -2249,7 +2264,7 @@ class _FunctionChecker(ast.NodeVisitor):
     ) -> None:
         final_imports: set[str]
         finals: set[int]
-        in_class: bool
+        in_class: bool | None
         statement: ast.stmt
         final_imports = self.final_imports
         finals, self.final_imports = _check_finals(
@@ -2261,13 +2276,17 @@ class _FunctionChecker(ast.NodeVisitor):
             finals,
             self.locations,
             self.issues,
-            in_class=self.in_class,
+            in_class=self.in_class is True,
         )
         # Check nested functions too, without otherwise confusing their scope
         # with this function's scope.
         in_class = self.in_class
         self.in_class = False
         for statement in node.body:
+            if in_class is False and isinstance(
+                statement, _COMPOUND_STATEMENTS
+            ):
+                self.issues.add(statement.lineno, _Rule.LINE_DEF)
             self.visit(statement)
         self.in_class = in_class
         self.final_imports = final_imports
@@ -2281,7 +2300,7 @@ class _FunctionChecker(ast.NodeVisitor):
         self._visit_function(node)
 
     def visit_ClassDef(self: Self, /, node: ast.ClassDef) -> None:
-        in_class: bool
+        in_class: bool | None
         # Class-local imports are visible in the class body, not its methods.
         _check_finals(
             node.body, self.final_imports, self.locations, self.issues

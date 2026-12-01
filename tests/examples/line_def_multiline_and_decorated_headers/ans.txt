@@ -1,0 +1,4 @@
+4: LINE-DEF: nested functions should not contain compound statements!
+9: LINE-DEF: nested functions should not contain compound statements!
+12: LINE-DEF: nested functions should not contain compound statements!
+15: LINE-DEF: nested functions should not contain compound statements!

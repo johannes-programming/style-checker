@@ -1,1 +1,2 @@
+6: LINE-DEF: nested functions should not contain compound statements!
 10: DEF-RPLC: parameters should not be reassigned: 'parameter'!

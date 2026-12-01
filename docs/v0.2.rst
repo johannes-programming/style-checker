@@ -59,6 +59,15 @@ other rules are checked. Blank and comment-only lines are not used by a
 statement, header or decorator unless they occur within a multiline string.
 The body of a compound statement is not part of its header.
 
+``"LINE-DEF"``
+^^^^^^^^^^^^^^
+
+A function (including an async function) whose nearest enclosing function or
+class is a function must not directly contain compound statements. The rule
+is reported on the first header of each such statement. Functions at module
+level and methods whose nearest enclosing function or class is a class are
+not restricted by this rule.
+
 Annotations (``TYPE``)
 ~~~~~~~~~~~~~~~~~~~~~~
 
@@ -374,13 +383,28 @@ For example:
 
 Omitting the ``/`` in ``method`` or ``build`` would violate the rule.
 
-Symbols (``SYM``)
+Imports (``IMP``)
 ~~~~~~~~~~~~~~~~~
 
-``"SYM-WILD"``
+``"IMP-TYPE"``
+^^^^^^^^^^^^^^^
+
+Import members of ``typing`` directly rather than importing ``typing`` itself
+(including under an alias).
+
+``"IMP-ABC"``
+^^^^^^^^^^^^^^
+
+Import ``abc`` from ``collections`` rather than importing members directly
+from ``collections.abc``.
+
+``"IMP-WILD"``
 ^^^^^^^^^^^^^^
 
 Wildcard imports (using ``*``) are forbidden.
+
+Symbols (``SYM``)
+~~~~~~~~~~~~~~~~~
 
 ``"SYM-SEMI"``
 ^^^^^^^^^^^^^^

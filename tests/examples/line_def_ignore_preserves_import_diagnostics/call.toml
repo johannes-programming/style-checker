@@ -1,0 +1,10 @@
+ignore = [
+    "ALL",
+    "TYPE",
+    "DEF",
+    "LINE-DEEP",
+    "LINE-STMT",
+    "LINE-CONT",
+    "LINE-DEF",
+]
+outmsg = "{line}: {rule}: {desc}!\n"

@@ -1,1 +1,2 @@
+8: LINE-DEF: nested functions should not contain compound statements!
 15: ALL-DEAD: unused module names should be listed in '__all__': 'outer'!

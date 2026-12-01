@@ -1,0 +1,2 @@
+2: IMP-TYPE: members of typing should be imported directly!
+7: IMP-ABC: collections.abc should be imported as a module!

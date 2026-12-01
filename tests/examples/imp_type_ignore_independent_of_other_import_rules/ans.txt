@@ -1,0 +1,2 @@
+3: IMP-ABC: collections.abc should be imported as a module!
+3: IMP-WILD: wildcard imports should not be used!
