@@ -33,4 +33,4 @@
 --key=lint
 --key=select
 --
-pyproject.toml
+**/pyproject.toml

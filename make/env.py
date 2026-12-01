@@ -59,7 +59,7 @@ def env_list() -> list[str]:
 
 
 def env_remove(env: str) -> subprocess.CompletedProcess:  # type: ignore[type-arg]
-    """Romove env."""
+    """Remove env."""
     args: list[str]
     args = ["conda", "env", "remove", "-y", "-n", env]
     return subprocess.run(args, check=True)

@@ -1,5 +1,4 @@
---empty=1
---indent=4
+--empty=-1
 --
-**/.gitignore
-**/Makefile
+**/*.cfg
+**/*.typed
