@@ -35,38 +35,21 @@ __all__: list[str] = [
     "parse_args",
     "run",
 ]
+
 import argparse
-import contextlib
-import glob
-import os
 import sys
 from importlib import metadata
-from typing import TYPE_CHECKING, Any, TextIO
+from typing import TYPE_CHECKING, Any, Final, TextIO
+
+import filelisting
+from open_arg import open_arg
 
 from style_checker import _declarations
 
 if TYPE_CHECKING:
     from collections import abc
 
-ERRMSG_DEFAULT: str
-
-ERRMSG_DEFAULT = "{file}:{line}:{rule}: {desc}!\n"
-
-
-def get_files(
-    *, exclude: abc.Iterable[str], include: abc.Iterable[str]
-) -> list[str]:
-    ans: dict[str, str]
-    file: str
-    pattern: str
-    ans = dict()
-    for pattern in include:
-        for file in glob.glob(pattern, recursive=True):
-            ans[os.path.abspath(file)] = file
-    for pattern in exclude:
-        for file in glob.glob(pattern, recursive=True):
-            ans.pop(os.path.abspath(file), "")
-    return [ans[path] for path in sorted(ans)]
+ERRMSG_DEFAULT: Final[str] = "{file}:{line}:{rule}: {desc}!\n"
 
 
 def main(args: abc.Iterable[str] | None = None) -> int:
@@ -155,18 +138,12 @@ def run(
     files: list[str]
     ignored: frozenset[str]
     line: str
-    opener: contextlib.AbstractContextManager[TextIO]
     stream: TextIO
-    files = get_files(include=include, exclude=exclude)
+    files = filelisting.file_list(*include, exclude=exclude)
     ignored = frozenset(ignore)
 
-    if outfile == "-":
-        opener = contextlib.nullcontext(sys.stdout)
-    else:
-        opener = open(outfile, "w", encoding="utf-8", newline="\n")
-
     exceptions = []
-    with opener as stream:
+    with open_arg(outfile, "w", encoding="utf-8", newline="\n") as stream:
         for file in files:
             for line in _declarations.scan(
                 file, errmsg=outmsg, ignore=ignored

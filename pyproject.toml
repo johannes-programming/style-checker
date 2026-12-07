@@ -6,7 +6,7 @@ requires = [
 
 [project]
 name = "style-checker"
-version = "0.2.40.post0"
+version = "0.2.41"
 description = "Check style."
 readme.content-type = "text/x-rst"
 readme.file = "README.rst"
@@ -27,7 +27,10 @@ classifiers = [
     "Programming Language :: Python :: 3.11",
     "Typing :: Typed",
 ]
-dependencies = []
+dependencies = [
+    "filelisting<3,>=2.0",
+    "open-arg<0.4,>=0.3",
+]
 urls.Download = "https://pypi.org/project/style-checker/#files"
 urls.Index = "https://pypi.org/project/style-checker/"
 urls.Source = "https://github.com/johannes-programming/style-checker/"

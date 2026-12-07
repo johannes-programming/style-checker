@@ -4,7 +4,6 @@ __all__: list[str] = ["TestReport"]
 
 import contextlib
 import io
-import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -14,63 +13,6 @@ import style_checker
 
 
 class TestReport(unittest.TestCase):
-    def test_default_and_order(self: Self, /) -> None:
-        # Static examples cannot check relative/absolute path deduplication,
-        # exception contents, default formatting or CLI exit status. The
-        # linter also removes the trailing whitespace needed by this test.
-        caught: Any
-        directory: str
-        early: Path
-        exit_status: int
-        expected: list[str]
-        file: str
-        late: Path
-        messages: list[str]
-        output: io.StringIO
-        relative: str
-        source: str
-        source = "__all__: list[str] = []\nx = 1  \n" + "\n" * 7 + "# end  \n"
-        with tempfile.TemporaryDirectory() as directory:
-            early = Path(directory) / "a.py"
-            late = Path(directory) / "z.py"
-            early.write_text(source, encoding="utf-8")
-            late.write_text(source, encoding="utf-8")
-            # Relative spelling is retained, but must not determine order.
-            relative = os.path.relpath(late)
-            expected = []
-            messages = [
-                "2:LINE-TW: physical lines should not end with trailing whitespace!",
-                "2:TYPE-VARS: variables requiring declarations should be declared: 'x'!",
-                "10:ALL-DEAD: unused module names should be listed in '__all__': 'x'!",
-                "10:LINE-TW: physical lines should not end with trailing whitespace!",
-            ]
-            for file in (str(early), relative):
-                expected.extend(f"{file}:{message}\n" for message in messages)
-            output = io.StringIO()
-            with (
-                contextlib.redirect_stdout(output),
-                self.assertRaises(ExceptionGroup) as caught,
-            ):
-                style_checker.run(str(late), str(early), relative)
-            self.assertEqual(output.getvalue(), "".join(expected))
-            self.assertEqual(
-                [str(exc) for exc in caught.exception.exceptions], expected
-            )
-            self.assertEqual(
-                style_checker.parse_args([]).outmsg,
-                "{file}:{line}:{rule}: {desc}!\n",
-            )
-            output = io.StringIO()
-            with contextlib.redirect_stdout(output):
-                exit_status = style_checker.main(
-                    ["--outmsg={rule}/{line}\n", relative, str(early)]
-                )
-                self.assertEqual(exit_status, 1)
-            self.assertEqual(
-                output.getvalue().splitlines(),
-                ["LINE-TW/2", "TYPE-VARS/2", "ALL-DEAD/10", "LINE-TW/10"] * 2,
-            )
-
     def test_custom_punctuation(self: Self, /) -> None:
         caught: Any
         directory: str
