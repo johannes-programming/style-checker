@@ -1,0 +1,8 @@
+ignore = [
+    "DEF-PROP",
+]
+outmsg = "{line}: {rule}: {desc}!\n"
+property_decorators = [
+    "computed_field",
+    "sqlalchemy.ext.hybrid.hybrid_property",
+]

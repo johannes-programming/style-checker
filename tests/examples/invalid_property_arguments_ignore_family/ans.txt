@@ -1,0 +1,1 @@
+73: TYPE-PRMS: function parameters should have type annotations: 'self'!

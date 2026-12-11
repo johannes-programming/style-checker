@@ -132,21 +132,27 @@ def run(
     ignore: abc.Iterable[str] = (),
     outfile: str = "-",
     outmsg: str = ERRMSG_DEFAULT,
+    property_decorators: abc.Iterable[str] = (),
 ) -> None:
     exceptions: list[Exception]
     file: str
     files: list[str]
     ignored: frozenset[str]
     line: str
+    properties: frozenset[str]
     stream: TextIO
     files = filelisting.file_list(*include, exclude=exclude)
     ignored = frozenset(ignore)
+    properties = frozenset(property_decorators)
 
     exceptions = []
     with open_arg(outfile, "w", encoding="utf-8", newline="\n") as stream:
         for file in files:
             for line in _declarations.scan(
-                file, errmsg=outmsg, ignore=ignored
+                file,
+                errmsg=outmsg,
+                ignore=ignored,
+                property_decorators=properties,
             ):
                 stream.write(line)
                 exceptions.append(Exception(line))

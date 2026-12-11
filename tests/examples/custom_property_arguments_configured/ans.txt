@@ -1,0 +1,3 @@
+9: DEF-PROP: property arguments should be positional-only!
+13: DEF-PROP: property arguments should be positional-only!
+33: DEF-PROP: property arguments should be positional-only!

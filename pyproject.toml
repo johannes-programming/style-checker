@@ -6,7 +6,7 @@ requires = [
 
 [project]
 name = "style-checker"
-version = "0.2.41.post0"
+version = "0.2.42"
 description = "Check style."
 readme.content-type = "text/x-rst"
 readme.file = "README.rst"

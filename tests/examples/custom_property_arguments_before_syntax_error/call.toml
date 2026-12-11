@@ -1,0 +1,5 @@
+ignore = []
+outmsg = "{line}: {rule}: {desc}!\n"
+property_decorators = [
+    "computed_field",
+]

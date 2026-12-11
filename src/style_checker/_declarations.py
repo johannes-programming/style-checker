@@ -19,7 +19,8 @@ At module level and inside every ``def`` or ``async def``:
 * every function definition must have a return type annotation;
 * function parameters must not be reassigned;
 * undecorated methods and functions directly decorated by ``@classmethod``
-    must have a positional-only first parameter.
+    must have a positional-only first parameter;
+* property accessors must have only positional-only parameters.
 
 Imports may precede the declaration block in either scope, and module-level
 ``__all__`` is subject to its own separate rules.
@@ -114,6 +115,7 @@ class _Rule(Enum):
     DEF_RPLC = "parameters should not be reassigned"
     DEF_SORT = "keyword-only arguments should be in alphabetical order"
     DEF_SELF = "the first argument should be positional-only"
+    DEF_PROP = "property arguments should be positional-only"
     TYPE_TOP = "declarations should appear at the beginning of the scope"
     TYPE_FIN = (
         "'Final' annotations should occur directly in a namespace body "
@@ -357,6 +359,8 @@ class _SourceLocations:
             last = args.defaults[-1]
         elif args.args:
             last = args.args[-1]
+        elif args.posonlyargs:
+            last = args.posonlyargs[-1]
         boundary = (0, 0)
         if last is not None:
             line = last.end_lineno or last.lineno
@@ -1468,6 +1472,38 @@ def _check_finals(
     return finals, imports
 
 
+def _is_property_decorator(
+    decorator: ast.expr, property_decorators: frozenset[str]
+) -> bool:
+    name: str
+    node: ast.expr
+    if isinstance(decorator, ast.Attribute) and decorator.attr in {
+        "getter",
+        "setter",
+        "deleter",
+    }:
+        return True
+    name = ""
+    node = decorator
+    while isinstance(node, ast.Attribute):
+        name = "." + node.attr + name
+        node = node.value
+    if not isinstance(node, ast.Name):
+        return False
+    name = node.id + name
+    return name in property_decorators or name in {
+        "DynamicClassAttribute",
+        "abc.abstractproperty",
+        "abstractproperty",
+        "builtins.property",
+        "cached_property",
+        "enum.property",
+        "functools.cached_property",
+        "property",
+        "types.DynamicClassAttribute",
+    }
+
+
 def _check_scope(
     node: ast.Module | ast.FunctionDef | ast.AsyncFunctionDef,
     external_assignments: dict[str, int],
@@ -1476,6 +1512,7 @@ def _check_scope(
     issues: _LineIssues,
     dead_module_names: list[str] | None = None,
     in_class: bool = False,
+    property_decorators: frozenset[str] = frozenset(),
 ) -> None:
     annotations: list[ast.AnnAssign]
     arg: ast.arg
@@ -1612,6 +1649,12 @@ def _check_scope(
                 locations.positional_only_end(node),
                 _Rule.DEF_SELF,
             )
+
+        if (args.args or args.kwonlyargs or args.vararg or args.kwarg) and any(
+            _is_property_decorator(decorator, property_decorators)
+            for decorator in node.decorator_list
+        ):
+            issues.add(locations.positional_only_end(node), _Rule.DEF_PROP)
 
     # A bare annotation later in the body is itself evidence that the
     # declaration block is not at the beginning.
@@ -2216,12 +2259,18 @@ def _semicolon_issues(
 
 class _FunctionChecker(ast.NodeVisitor):
     def __init__(
-        self: Self, /, filename: str, source: str, ignore: frozenset[str]
+        self: Self,
+        /,
+        filename: str,
+        source: str,
+        ignore: frozenset[str],
+        property_decorators: frozenset[str],
     ) -> None:
         self.filename = filename
         self.source = source
         self.locations = _SourceLocations(source)
         self.issues = _LineIssues(ignore)
+        self.property_decorators = property_decorators
         self.external_assignments: dict[int, dict[str, int]] = {}
         # Nearest enclosing class (True), function (False), or neither.
         self.in_class: bool | None = None
@@ -2277,6 +2326,7 @@ class _FunctionChecker(ast.NodeVisitor):
             self.locations,
             self.issues,
             in_class=self.in_class is True,
+            property_decorators=self.property_decorators,
         )
         # Check nested functions too, without otherwise confusing their scope
         # with this function's scope.
@@ -2409,7 +2459,11 @@ def _next_real_token(
 
 
 def _check_prefix(
-    path: str, source: str, error: SyntaxError, ignore: frozenset[str]
+    path: str,
+    source: str,
+    error: SyntaxError,
+    ignore: frozenset[str],
+    property_decorators: frozenset[str],
 ) -> _LineIssues:
     """Recover prefix findings strictly before the syntax-error line."""
     before: str
@@ -2460,7 +2514,9 @@ def _check_prefix(
         if result is None:
             continue
         recovered, tree = result
-        checker = _FunctionChecker(path, recovered, ignore)
+        checker = _FunctionChecker(
+            path, recovered, ignore, property_decorators
+        )
         checker.locations.prefix_end = line
         # Only the first real token after the recovered boundary is
         # needed to determine whether an earlier scope has ended.
@@ -2488,29 +2544,34 @@ def _check_prefix(
 
 
 def check_file(
-    path: str, *, ignore: abc.Iterable[str] = ()
+    path: str,
+    *,
+    ignore: abc.Iterable[str] = (),
+    property_decorators: abc.Iterable[str] = (),
 ) -> list[FunctionViolation]:
     checker: _FunctionChecker
     ignored: frozenset[str]
     issues: _LineIssues
+    properties: frozenset[str]
     rule: str
     source: str
     tree: ast.Module
     violations: list[FunctionViolation]
 
     ignored = frozenset(ignore)
+    properties = frozenset(property_decorators)
     source = Path(path).read_text(encoding="utf-8")
     try:
         tree = ast.parse(source, filename=path)
         # Parsing alone does not reject every syntax error (e.g. return
         # outside a function). Validate without executing the source.
         compile(tree, path, "exec", dont_inherit=True)
-        checker = _FunctionChecker(path, source, ignored)
+        checker = _FunctionChecker(path, source, ignored, properties)
         checker.visit(tree)
         issues = checker.issues
         _semicolon_issues(source, issues)
     except SyntaxError as exc:
-        issues = _check_prefix(path, source, exc, ignored)
+        issues = _check_prefix(path, source, exc, ignored, properties)
         violations = list(issues.violations(path))
         rule = "SYN-" + type(exc).__name__
         if not _is_ignored(rule, ignored):
@@ -2526,12 +2587,15 @@ def scan(
     errmsg: str,
     *,
     ignore: abc.Iterable[str] = (),
+    property_decorators: abc.Iterable[str] = (),
 ) -> abc.Iterator[str]:
     line: str
     violation: FunctionViolation
     violations: list[FunctionViolation]
 
-    violations = check_file(file, ignore=ignore)
+    violations = check_file(
+        file, ignore=ignore, property_decorators=property_decorators
+    )
     for violation in violations:
         line = errmsg.format(
             file=violation.file,

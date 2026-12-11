@@ -1,0 +1,17 @@
+14: DEF-PROP: property arguments should be positional-only!
+18: DEF-PROP: property arguments should be positional-only!
+22: DEF-PROP: property arguments should be positional-only!
+26: DEF-PROP: property arguments should be positional-only!
+30: DEF-PROP: property arguments should be positional-only!
+34: DEF-PROP: property arguments should be positional-only!
+39: DEF-PROP: property arguments should be positional-only!
+44: DEF-PROP: property arguments should be positional-only!
+48: DEF-PROP: property arguments should be positional-only!
+52: DEF-PROP: property arguments should be positional-only!
+56: DEF-PROP: property arguments should be positional-only!
+62: DEF-PROP: property arguments should be positional-only!
+62: DEF-SORT: keyword-only arguments should be in alphabetical order!
+69: DEF-PROP: property arguments should be positional-only!
+73: DEF-PROP: property arguments should be positional-only!
+73: TYPE-PRMS: function parameters should have type annotations: 'self'!
+78: DEF-PROP: property arguments should be positional-only!

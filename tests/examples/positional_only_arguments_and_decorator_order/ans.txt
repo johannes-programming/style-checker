@@ -4,6 +4,7 @@
 16: DEF-SELF: the first argument should be positional-only!
 24: DEF-SELF: the first argument should be positional-only!
 28: DEF-SELF: the first argument should be positional-only!
+36: DEF-PROP: property arguments should be positional-only!
 41: DEF-SELF: the first argument should be positional-only!
 50: DEF-SELF: the first argument should be positional-only!
 54: DEF-SELF: the first argument should be positional-only!

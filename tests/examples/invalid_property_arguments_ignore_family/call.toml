@@ -1,0 +1,4 @@
+ignore = [
+    "DEF",
+]
+outmsg = "{line}: {rule}: {desc}!\n"
