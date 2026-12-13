@@ -1,2 +1,4 @@
-ignore = []
+ignore = [
+    "DOC-ONCE",
+]
 outmsg = "{rule}\n"

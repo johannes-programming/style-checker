@@ -13,7 +13,10 @@ import style_checker
 
 
 class TestPropertyDecorators(unittest.TestCase):
+    """Exercise configurable property decorator names."""
+
     def test_api(self: Self, /) -> None:
+        """Check property decorator configuration through the API."""
         directory: str
         file: Path
         files: list[str]
@@ -46,8 +49,11 @@ class TestPropertyDecorators(unittest.TestCase):
                 style_checker.run(
                     *files,
                     outmsg="{rule}\n",
+                    ignore=["DOC-ONCE"],
                     property_decorators=(name for name in names),
                 )
             self.assertEqual(output.getvalue(), "DEF-PROP\n" * 4)
             with contextlib.redirect_stdout(io.StringIO()):
-                self.assertEqual(style_checker.main(files), 0)
+                self.assertEqual(
+                    style_checker.main(["--ignore=DOC-ONCE", *files]), 0
+                )

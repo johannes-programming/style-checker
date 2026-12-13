@@ -1,2 +1,4 @@
-ignore = []
+ignore = [
+    "DOC-ONCE",
+]
 outmsg = "{line}: {rule}: {desc}!\n"

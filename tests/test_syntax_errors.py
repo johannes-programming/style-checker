@@ -13,10 +13,13 @@ import style_checker
 
 
 class TestSyntaxErrors(unittest.TestCase):
+    """Exercise syntax-error reporting and suppression."""
+
     def test_cli_exact_syntax_rule(self: Self, /) -> None:
         # Static examples cannot check CLI exit status and the effect of
         # different spellings of the ignore option through main(). The
         # linter also removes the trailing whitespace in the input.
+        """Check exact syntax-error rule suppression in the CLI."""
         directory: str
         exit_status: int
         output: io.StringIO
@@ -41,6 +44,7 @@ class TestSyntaxErrors(unittest.TestCase):
             self.assertEqual(output.getvalue(), "")
 
     def _check_cli_syntax_rule(self: Self, /, path: Path, rule: str) -> None:
+        """Check the output for a syntax-error ignore mark."""
         args: list[str]
         exit_status: int
         output: io.StringIO

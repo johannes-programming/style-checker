@@ -129,8 +129,8 @@ module or function body. Within a function body, class definitions may be
 intermixed with the declarations in that initial block.
 Only the following may precede that block:
 
-* A module or function docstring, if present. The docstring must be the first
-    statement in its scope.
+* A module or function docstring. The docstring must be the first
+    statement in its scope and is required by ``DOC-ONCE``.
 * ``import`` statements.
 * Import-only ``if TYPE_CHECKING:`` blocks without an ``else`` branch
     (including ``typing.TYPE_CHECKING`` and ``typing_extensions.TYPE_CHECKING``).
@@ -427,11 +427,11 @@ A nonpublic source module in a ``from`` import is reported at the start
 of the statement; nonpublic imported names are reported at their own
 starting lines. At most one diagnostic is emitted per physical line.
 
-Symbols (``SYM``)
-~~~~~~~~~~~~~~~~~
+Docstrings (``DOC``)
+~~~~~~~~~~~~~~~~~~~~
 
-``"SYM-DOC"``
-^^^^^^^^^^^^^
+``"DOC-MARK"``
+^^^^^^^^^^^^^^
 
 Docstrings of modules, classes, functions and async functions must use
 triple double quotes (``"""``), including single-line and empty docstrings.
@@ -441,6 +441,24 @@ quotes. Parentheses around the docstring are permitted. Other string literals,
 including string expressions that are not docstrings, are unaffected.
 Each physical line on which a nonconforming docstring literal starts produces
 one diagnostic.
+
+``"DOC-ONCE"``
+^^^^^^^^^^^^^^
+
+Every module, class, function and async function, including private and
+nested definitions and methods, must have exactly one docstring. The first
+statement of the body must be a string literal expression. Empty strings
+and implicitly concatenated string literals count as one docstring.
+Each additional consecutive string literal expression immediately after the
+first is prohibited. String expressions after a non-string statement,
+attribute documentation, bytes literals, f-strings and computed strings do
+not count as docstrings. A missing docstring is reported at line 1 for a
+module (including an empty file), or at the definition line for a class or
+function. Extra docstrings are reported at their starting lines.
+This rule is independent of ``DOC-MARK``. ``--ignore=DOC`` suppresses both.
+
+Symbols (``SYM``)
+~~~~~~~~~~~~~~~~~
 
 ``"SYM-SEMI"``
 ^^^^^^^^^^^^^^

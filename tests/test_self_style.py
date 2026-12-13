@@ -12,7 +12,10 @@ import style_checker
 
 
 class TestSelfStyle(unittest.TestCase):
+    """Check the style of the package and test harness."""
+
     def test_self_style(self: Self, /) -> None:
+        """Run default style checks on the project sources."""
         exclude: list[str]
         include: list[str]
         root: Path

@@ -53,6 +53,7 @@ ERRMSG_DEFAULT: Final[str] = "{file}:{line}:{rule}: {desc}!\n"
 
 
 def main(args: abc.Iterable[str] | None = None) -> int:
+    """Run the command-line entry point and return its exit status."""
     include: abc.Sequence[str]
     kwargs: dict[str, Any]
     space: argparse.Namespace
@@ -73,6 +74,7 @@ def main(args: abc.Iterable[str] | None = None) -> int:
 
 
 def parse_args(args: abc.Iterable[str] | None = None) -> argparse.Namespace:
+    """Parse command-line arguments for the checker."""
     parser: argparse.ArgumentParser
     version: str
     parser = argparse.ArgumentParser(
@@ -134,6 +136,7 @@ def run(
     outmsg: str = ERRMSG_DEFAULT,
     property_decorators: abc.Iterable[str] = (),
 ) -> None:
+    """Run the checker over the requested files."""
     exceptions: list[Exception]
     file: str
     files: list[str]

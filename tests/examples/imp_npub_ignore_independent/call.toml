@@ -1,4 +1,5 @@
 ignore = [
+    "DOC-ONCE",
     "IMP-NPUB",
     "ALL",
     "TYPE",

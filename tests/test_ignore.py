@@ -15,19 +15,24 @@ import style_checker
 
 
 class TestIgnore(unittest.TestCase):
+    """Exercise diagnostic suppression through the API and CLI."""
+
     def test_cli_and_api(self: Self, /) -> None:
         # Static examples cannot test generator-valued ignore arguments,
         # CLI parsing or exit status. The linter also removes the spaces
         # needed for the LINE-TW diagnostic.
+        """Check ignore handling through the API and CLI."""
         args: list[str]
         directory: str
         exit_status: int
         file: Path
         files: list[str]
+        marks: tuple[str, ...]
         name: str
         output: io.StringIO
         parsed_ignore: list[str]
         source: str
+        marks = ("LINE-TW", "TYPE-VARS", "DOC-ONCE")
         source = "__all__: list[str] = []\nx = 1  \n"
         with tempfile.TemporaryDirectory() as directory:
             files = []
@@ -42,7 +47,7 @@ class TestIgnore(unittest.TestCase):
             ):
                 style_checker.run(
                     *files,
-                    ignore=(mark for mark in ("LINE-TW", "TYPE-VARS")),
+                    ignore=(mark for mark in marks),
                     outmsg="{desc}\n",
                 )
             self.assertEqual(
@@ -54,6 +59,7 @@ class TestIgnore(unittest.TestCase):
                 "--ignore=LINE-TW",
                 "--ignore=TYPE-VARS",
                 "--ignore=ALL-DEAD",
+                "--ignore=DOC-ONCE",
                 *files,
             ]
             with contextlib.redirect_stdout(output):
@@ -64,7 +70,12 @@ class TestIgnore(unittest.TestCase):
             parsed_ignore = style_checker.parse_args(args).ignore
             self.assertEqual(parsed_ignore, ["LINE-TW", "TYPE-VARS"])
             output = io.StringIO()
-            args = ["--ignore=UNKNOWN", "--outmsg={desc}\n", files[0]]
+            args = [
+                "--ignore=UNKNOWN",
+                "--ignore=DOC-ONCE",
+                "--outmsg={desc}\n",
+                files[0],
+            ]
             with contextlib.redirect_stdout(output):
                 self.assertEqual(style_checker.main(args), 1)
             self.assertEqual(
@@ -78,6 +89,7 @@ class TestIgnore(unittest.TestCase):
         # Static examples cannot check report-file contents, CLI parsing,
         # exit status or read errors when all diagnostics are ignored.
         # The linter also removes the trailing whitespace in the inputs.
+        """Check global suppression and report file handling."""
         args: list[str]
         bad: Path
         directory: str
@@ -95,6 +107,7 @@ class TestIgnore(unittest.TestCase):
             )
             args = [
                 "--ignore=SYN",
+                "--ignore=DOC-ONCE",
                 f"--outfile={outfile}",
                 "--outmsg={file}:{line}:{rule}\n",
                 str(bad),

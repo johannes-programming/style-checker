@@ -75,6 +75,8 @@ _COMPOUND_STATEMENTS = (
 
 @dataclass(frozen=True)
 class FunctionViolation:
+    """Represent a single style diagnostic."""
+
     file: str
     line: int
     rule: str
@@ -82,6 +84,8 @@ class FunctionViolation:
 
 
 class _Rule(Enum):
+    """Define diagnostic marks and their default descriptions."""
+
     LINE_NL = "nonempty files should end with a linebreak"
     LINE_BL = "files should not end with whitespace-only lines"
     LINE_TW = "physical lines should not end with trailing whitespace"
@@ -107,7 +111,10 @@ class _Rule(Enum):
     IMP_ABC = "collections.abc should be imported as a module"
     IMP_WILD = "wildcard imports should not be used"
     IMP_NPUB = "nonpublic standard library names should not be imported"
-    SYM_DOC = "docstrings should use triple double quotes"
+    DOC_ONCE = (
+        "each module, class and function should have exactly one docstring"
+    )
+    DOC_MARK = "docstrings should use triple double quotes"
     SYM_SEMI = "semicolons should not be used"
     TYPE_UPDT = "annotations should use modern alternatives to typing aliases"
     TYPE_NONE = "None should be the last member of a union annotation"
@@ -132,10 +139,12 @@ class _Rule(Enum):
 
     @property
     def mark(self: Self, /) -> str:
+        """Return the hyphenated diagnostic mark."""
         return self.name.replace("_", "-")
 
 
 def _is_ignored(rule: str, ignore: frozenset[str]) -> bool:
+    """Determine whether a mark or its family is suppressed."""
     return "" in ignore or rule in ignore or rule.partition("-")[0] in ignore
 
 
@@ -143,6 +152,7 @@ class _LineIssues:
     """Collect one set of details per physical line and rule."""
 
     def __init__(self: Self, /, ignore: frozenset[str]) -> None:
+        """Initialize the visitor or collector state."""
         self.by_line: dict[int, dict[_Rule, set[str]]] = {}
         self.ignore: frozenset[str] = ignore
 
@@ -153,6 +163,7 @@ class _LineIssues:
         rule: _Rule,
         detail: str = "",
     ) -> None:
+        """Record a diagnostic detail unless its mark is ignored."""
         if _is_ignored(rule.mark, self.ignore):
             return
         self.by_line.setdefault(line, {}).setdefault(rule, set()).add(detail)
@@ -160,6 +171,7 @@ class _LineIssues:
     def names(
         self: Self, /, rule: _Rule, findings: abc.Iterator[tuple[int, str]]
     ) -> None:
+        """Record findings associated with individual names."""
         line: int
         name: str
         for line, name in findings:
@@ -168,6 +180,7 @@ class _LineIssues:
     def violations(
         self: Self, /, path: str
     ) -> abc.Iterator[FunctionViolation]:
+        """Yield diagnostics in physical line and mark order."""
         description: str
         detail: str
         details: set[str]
@@ -188,6 +201,7 @@ class _SourceLocations:
     """Locate evidence in physical source order rather than AST walk order."""
 
     def __init__(self: Self, /, source: str) -> None:
+        """Initialize the visitor or collector state."""
         i: int
         ignored: set[int]
         stack: list[int]
@@ -225,6 +239,7 @@ class _SourceLocations:
         /,
         node: ast.expr | ast.arg | ast.stmt,
     ) -> abc.Iterator[tokenize.TokenInfo]:
+        """Find the token at or after a source position."""
         column: int
         line: int
         start: int
@@ -241,6 +256,7 @@ class _SourceLocations:
         node: ast.expr | ast.arg | ast.stmt,
         symbols: set[str],
     ) -> int:
+        """Find the next relevant token after a source node."""
         token: tokenize.TokenInfo
         for token in self.after(node):
             if token.string in symbols:
@@ -248,6 +264,7 @@ class _SourceLocations:
         return node.end_lineno or node.lineno
 
     def scope_end(self: Self, /, node: ast.Module | ast.stmt) -> int:
+        """Locate the end of the namespace body."""
         token: tokenize.TokenInfo | None
         if isinstance(node, ast.Module):
             return self.last_line
@@ -272,6 +289,7 @@ class _SourceLocations:
         return token.start[0] if token is not None else self.last_line
 
     def exception_name(self: Self, /, node: ast.ExceptHandler) -> int:
+        """Locate the exception handler binding."""
         token: tokenize.TokenInfo
         tokens: abc.Iterator[tokenize.TokenInfo]
         assert node.type is not None
@@ -283,6 +301,7 @@ class _SourceLocations:
 
     def mapping_rest(self: Self, /, node: ast.MatchMapping) -> int:
         # The rest capture is the final name before the closing brace.
+        """Locate the rest binding of a mapping pattern."""
         column: int
         i: int
         line: int
@@ -302,6 +321,7 @@ class _SourceLocations:
         /,
         node: ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef,
     ) -> int:
+        """Locate the name in a definition header."""
         i: int
         start: int
         start = bisect_left(self.positions, (node.lineno, 0))
@@ -311,6 +331,7 @@ class _SourceLocations:
         return node.lineno
 
     def parameter_end(self: Self, /, arg: ast.arg) -> int:
+        """Locate the end of a parameter."""
         return self.following(arg, {",", ")", "="})
 
     def return_annotation_end(
@@ -319,6 +340,7 @@ class _SourceLocations:
         node: ast.FunctionDef | ast.AsyncFunctionDef,
     ) -> int:
         # The missing annotation is established at the header's colon.
+        """Locate the end of a return annotation."""
         depth: int
         index: int
         start: int
@@ -342,6 +364,7 @@ class _SourceLocations:
     ) -> int:
         # A slash could still follow an ordinary positional parameter, even
         # on a later line. Its absence is certain at a star or closing paren.
+        """Locate the positional-only parameter boundary."""
         args: ast.arguments
         boundary: tuple[int, int]
         column: int
@@ -394,10 +417,12 @@ class _SourceLocations:
 
 
 def _first_line(lines: dict[str, int], name: str, line: int) -> None:
+    """Keep the earliest line associated with a name."""
     lines[name] = min(lines.get(name, line), line)
 
 
 def _is_docstring_statement(node: ast.stmt) -> bool:
+    """Identify a standalone constant string expression."""
     return (
         isinstance(node, ast.Expr)
         and isinstance(node.value, ast.Constant)
@@ -406,6 +431,7 @@ def _is_docstring_statement(node: ast.stmt) -> bool:
 
 
 def _is_bare_name_declaration(node: ast.stmt) -> bool:
+    """Identify a bare annotation of a simple name."""
     return (
         isinstance(node, ast.AnnAssign)
         and isinstance(node.target, ast.Name)
@@ -415,6 +441,7 @@ def _is_bare_name_declaration(node: ast.stmt) -> bool:
 
 
 def _is_type_checking_import_block(node: ast.stmt) -> bool:
+    """Recognize a conditional type-checking import block."""
     if not isinstance(node, ast.If) or node.orelse:
         return False
     if ast.unparse(node.test) not in {
@@ -536,16 +563,19 @@ class _FunctionAnnotations(ast.NodeVisitor):
     """Collect scope annotations without descending into nested scopes."""
 
     def __init__(self: Self, /) -> None:
+        """Initialize the visitor or collector state."""
         self.annotations: list[ast.AnnAssign] = []
         self.final_imports: set[str] = set()
 
     def visit_Import(self: Self, /, node: ast.Import) -> None:
+        """Visit import statements in the current analysis."""
         alias: ast.alias
         for alias in node.names:
             if alias.name in {"typing", "typing_extensions"}:
                 self.final_imports.add((alias.asname or alias.name) + ".Final")
 
     def visit_ImportFrom(self: Self, /, node: ast.ImportFrom) -> None:
+        """Visit from-import statements in the current analysis."""
         alias: ast.alias
         if node.level != 0 or node.module not in {
             "typing",
@@ -557,24 +587,30 @@ class _FunctionAnnotations(ast.NodeVisitor):
                 self.final_imports.add(alias.asname or alias.name)
 
     def visit_AnnAssign(self: Self, /, node: ast.AnnAssign) -> None:
+        """Visit annotated assignments in the current analysis."""
         self.annotations.append(node)
 
     def visit_FunctionDef(self: Self, /, node: ast.FunctionDef) -> None:
+        """Visit function definitions in the current analysis."""
         return
 
     def visit_AsyncFunctionDef(
         self: Self, /, node: ast.AsyncFunctionDef
     ) -> None:
+        """Visit async function definitions in the current analysis."""
         return
 
     def visit_ClassDef(self: Self, /, node: ast.ClassDef) -> None:
+        """Visit class definitions in the current analysis."""
         return
 
     def visit_Lambda(self: Self, /, node: ast.Lambda) -> None:
+        """Visit lambda expressions in the current analysis."""
         return
 
 
 def _collect_annotations(body: list[ast.stmt]) -> _FunctionAnnotations:
+    """Collect annotations from the current scope."""
     collector: _FunctionAnnotations
     statement: ast.stmt
 
@@ -585,10 +621,12 @@ def _collect_annotations(body: list[ast.stmt]) -> _FunctionAnnotations:
 
 
 def _function_annotations(body: list[ast.stmt]) -> list[ast.AnnAssign]:
+    """Return annotations belonging to the current scope."""
     return _collect_annotations(body).annotations
 
 
 def _is_final_annotation(annotation: ast.expr, imports: set[str]) -> bool:
+    """Recognize an annotation using Final."""
     target: ast.expr
     target = (
         annotation.value
@@ -605,6 +643,7 @@ def _is_final_annotation(annotation: ast.expr, imports: set[str]) -> bool:
 
 
 def _has_nonpublic_component(name: str) -> bool:
+    """Check for a nonpublic component in a dotted name."""
     return any(part.startswith("_") for part in name.split("."))
 
 
@@ -616,6 +655,7 @@ class _FunctionBodyFacts(ast.NodeVisitor):
         /,
         locations: _SourceLocations | None = None,
     ) -> None:
+        """Initialize the visitor or collector state."""
         self.locations = locations
         self.binding_floor = 0
         self.binding_lines: dict[str, int] = {}
@@ -638,6 +678,7 @@ class _FunctionBodyFacts(ast.NodeVisitor):
         self.wildcard_imports: set[int] = set()
 
     def import_issues(self: Self, /, issues: _LineIssues) -> None:
+        """Emit the import diagnostics collected for this scope."""
         line: int
         for line in sorted(self.abc_imports):
             issues.add(line, _Rule.IMP_ABC)
@@ -649,6 +690,7 @@ class _FunctionBodyFacts(ast.NodeVisitor):
             issues.add(line, _Rule.IMP_WILD)
 
     def _non_variable(self: Self, /, name: str, line: int) -> None:
+        """Record a binding that is not an ordinary variable."""
         self.non_variable_bindings.add(name)
         _first_line(self.non_variable_lines, name, line)
 
@@ -658,6 +700,7 @@ class _FunctionBodyFacts(ast.NodeVisitor):
         target: ast.expr,
         line: int,
     ) -> None:
+        """Collect binding facts for an assignment target."""
         previous: int
         previous = self.binding_floor
         self.binding_floor = line
@@ -665,6 +708,7 @@ class _FunctionBodyFacts(ast.NodeVisitor):
         self.binding_floor = previous
 
     def _is_typevar_call(self: Self, /, value: ast.expr) -> bool:
+        """Recognize a type-variable constructor call."""
         func: ast.expr
 
         if not isinstance(value, ast.Call):
@@ -681,6 +725,7 @@ class _FunctionBodyFacts(ast.NodeVisitor):
         )
 
     def _record(self: Self, /, name: str, kind: str, line: int) -> None:
+        """Record a name occurrence and its source line."""
         if name not in self.first_kind:
             self.first_kind[name] = kind
         if kind == "bind":
@@ -692,12 +737,14 @@ class _FunctionBodyFacts(ast.NodeVisitor):
             self.read.add(name)
 
     def visit_Name(self: Self, /, node: ast.Name) -> None:
+        """Visit name references in the current analysis."""
         if isinstance(node.ctx, ast.Load):
             self._record(node.id, "read", node.lineno)
         elif isinstance(node.ctx, (ast.Store, ast.Del)):
             self._record(node.id, "bind", node.lineno)
 
     def visit_Import(self: Self, /, node: ast.Import) -> None:
+        """Visit import statements in the current analysis."""
         alias: ast.alias
 
         for alias in node.names:
@@ -717,6 +764,7 @@ class _FunctionBodyFacts(ast.NodeVisitor):
                 self.typevar_modules.add(alias.asname or alias.name)
 
     def visit_ImportFrom(self: Self, /, node: ast.ImportFrom) -> None:
+        """Visit from-import statements in the current analysis."""
         alias: ast.alias
         standard: bool
 
@@ -758,6 +806,7 @@ class _FunctionBodyFacts(ast.NodeVisitor):
 
     def visit_Assign(self: Self, /, node: ast.Assign) -> None:
         # Python evaluates the RHS before binding assignment targets.
+        """Visit assignments in the current analysis."""
         line: int
         target: ast.expr
 
@@ -782,6 +831,7 @@ class _FunctionBodyFacts(ast.NodeVisitor):
 
     def visit_AnnAssign(self: Self, /, node: ast.AnnAssign) -> None:
         # Evaluate annotation/value before treating the target as bound.
+        """Visit annotated assignments in the current analysis."""
         line: int
         self.visit(node.annotation)
         if node.value is not None:
@@ -796,6 +846,7 @@ class _FunctionBodyFacts(ast.NodeVisitor):
 
     def visit_AugAssign(self: Self, /, node: ast.AugAssign) -> None:
         # ``x += y`` reads x before it writes x.
+        """Visit augmented assignments in the current analysis."""
         line: int
         operators: set[str]
         if isinstance(node.target, ast.Name):
@@ -825,6 +876,7 @@ class _FunctionBodyFacts(ast.NodeVisitor):
             self.visit(node.value)
 
     def visit_NamedExpr(self: Self, /, node: ast.NamedExpr) -> None:
+        """Visit assignment expressions in the current analysis."""
         line: int
         self.visit(node.value)
         line = (
@@ -835,6 +887,7 @@ class _FunctionBodyFacts(ast.NodeVisitor):
         self._assignment_target(node.target, line)
 
     def visit_For(self: Self, /, node: ast.For | ast.AsyncFor) -> None:
+        """Visit for loops in the current analysis."""
         statement: ast.stmt
 
         self.visit(node.iter)
@@ -845,9 +898,11 @@ class _FunctionBodyFacts(ast.NodeVisitor):
             self.visit(statement)
 
     def visit_AsyncFor(self: Self, /, node: ast.AsyncFor) -> None:
+        """Visit async for loops in the current analysis."""
         self.visit_For(node)
 
     def visit_With(self: Self, /, node: ast.With | ast.AsyncWith) -> None:
+        """Visit with statements in the current analysis."""
         item: ast.withitem
         statement: ast.stmt
 
@@ -859,19 +914,23 @@ class _FunctionBodyFacts(ast.NodeVisitor):
             self.visit(statement)
 
     def visit_AsyncWith(self: Self, /, node: ast.AsyncWith) -> None:
+        """Visit async with statements in the current analysis."""
         self.visit_With(node)
 
     def visit_MatchAs(self: Self, /, node: ast.MatchAs) -> None:
         # Capture names are strings in the AST, not ast.Name targets.
+        """Visit capture patterns in the current analysis."""
         self.generic_visit(node)
         if node.name is not None:
             self._record(node.name, "bind", node.end_lineno or node.lineno)
 
     def visit_MatchStar(self: Self, /, node: ast.MatchStar) -> None:
+        """Visit star patterns in the current analysis."""
         if node.name is not None:
             self._record(node.name, "bind", node.end_lineno or node.lineno)
 
     def visit_MatchMapping(self: Self, /, node: ast.MatchMapping) -> None:
+        """Visit mapping patterns in the current analysis."""
         line: int
         self.generic_visit(node)
         if node.rest is not None:
@@ -883,6 +942,7 @@ class _FunctionBodyFacts(ast.NodeVisitor):
             self._record(node.rest, "bind", line)
 
     def visit_ExceptHandler(self: Self, /, node: ast.ExceptHandler) -> None:
+        """Visit exception handlers in the current analysis."""
         line: int
         statement: ast.stmt
 
@@ -902,14 +962,17 @@ class _FunctionBodyFacts(ast.NodeVisitor):
             self.visit(statement)
 
     def visit_Global(self: Self, /, node: ast.Global) -> None:
+        """Visit global declarations in the current analysis."""
         self.globals.update(node.names)
 
     def visit_Nonlocal(self: Self, /, node: ast.Nonlocal) -> None:
+        """Visit nonlocal declarations in the current analysis."""
         self.nonlocals.update(node.names)
 
     def visit_FunctionDef(self: Self, /, node: ast.FunctionDef) -> None:
         # The nested function's name is not treated as a "variable" for this
         # rule, and its body belongs to a different function scope.
+        """Visit function definitions in the current analysis."""
         self._non_variable(
             node.name,
             self.locations.definition_name(node)
@@ -920,6 +983,7 @@ class _FunctionBodyFacts(ast.NodeVisitor):
     def visit_AsyncFunctionDef(
         self: Self, /, node: ast.AsyncFunctionDef
     ) -> None:
+        """Visit async function definitions in the current analysis."""
         self._non_variable(
             node.name,
             self.locations.definition_name(node)
@@ -928,6 +992,7 @@ class _FunctionBodyFacts(ast.NodeVisitor):
         )
 
     def visit_ClassDef(self: Self, /, node: ast.ClassDef) -> None:
+        """Visit class definitions in the current analysis."""
         self._non_variable(
             node.name,
             self.locations.definition_name(node)
@@ -936,11 +1001,13 @@ class _FunctionBodyFacts(ast.NodeVisitor):
         )
 
     def visit_Lambda(self: Self, /, node: ast.Lambda) -> None:
+        """Visit lambda expressions in the current analysis."""
         return
 
     def visit_comprehension(self: Self, /, node: ast.comprehension) -> None:
         # Comprehension iteration variables live in the comprehension's own
         # implicit scope in Python 3.
+        """Visit comprehension clauses in the current analysis."""
         condition: ast.expr
 
         self.visit(node.iter)
@@ -948,6 +1015,7 @@ class _FunctionBodyFacts(ast.NodeVisitor):
             self.visit(condition)
 
     def visit_ListComp(self: Self, /, node: ast.ListComp) -> None:
+        """Visit list comprehensions in the current analysis."""
         generator: ast.comprehension
 
         self.visit(node.elt)
@@ -955,6 +1023,7 @@ class _FunctionBodyFacts(ast.NodeVisitor):
             self.visit(generator)
 
     def visit_SetComp(self: Self, /, node: ast.SetComp) -> None:
+        """Visit set comprehensions in the current analysis."""
         generator: ast.comprehension
 
         self.visit(node.elt)
@@ -962,6 +1031,7 @@ class _FunctionBodyFacts(ast.NodeVisitor):
             self.visit(generator)
 
     def visit_DictComp(self: Self, /, node: ast.DictComp) -> None:
+        """Visit dictionary comprehensions in the current analysis."""
         generator: ast.comprehension
 
         self.visit(node.key)
@@ -970,6 +1040,7 @@ class _FunctionBodyFacts(ast.NodeVisitor):
             self.visit(generator)
 
     def visit_GeneratorExp(self: Self, /, node: ast.GeneratorExp) -> None:
+        """Visit generator expressions in the current analysis."""
         generator: ast.comprehension
 
         self.visit(node.elt)
@@ -980,6 +1051,7 @@ class _FunctionBodyFacts(ast.NodeVisitor):
 def _parameter_names(
     node: ast.FunctionDef | ast.AsyncFunctionDef | ast.Lambda,
 ) -> set[str]:
+    """Collect all parameter names in a function signature."""
     args: ast.arguments
     result: set[str]
 
@@ -1003,6 +1075,7 @@ class _ParameterAssignments(_FunctionBodyFacts):
         locations: _SourceLocations,
         parameters: set[str] | None = None,
     ) -> None:
+        """Initialize the visitor or collector state."""
         super().__init__(locations)
         self.parameters = parameters
         self.assignments: set[tuple[int, str]] = set()
@@ -1010,15 +1083,18 @@ class _ParameterAssignments(_FunctionBodyFacts):
         self.children: list[_ParameterAssignments] = []
 
     def _record(self: Self, /, name: str, kind: str, line: int) -> None:
+        """Record a name occurrence and its source line."""
         super()._record(name, kind, line)
         if kind == "bind":
             self.assignments.add((max(line, self.binding_floor), name))
 
     def _non_variable(self: Self, /, name: str, line: int) -> None:
+        """Record a binding that is not an ordinary variable."""
         super()._non_variable(name, line)
         self.assignments.add((line, name))
 
     def visit_Name(self: Self, /, node: ast.Name) -> None:
+        """Visit name references in the current analysis."""
         if isinstance(node.ctx, ast.Del):
             # Deletion establishes a local name, but is not reassignment.
             super()._record(node.id, "bind", node.lineno)
@@ -1026,6 +1102,7 @@ class _ParameterAssignments(_FunctionBodyFacts):
             super().visit_Name(node)
 
     def visit_AnnAssign(self: Self, /, node: ast.AnnAssign) -> None:
+        """Visit annotated assignments in the current analysis."""
         if node.simple and isinstance(node.target, ast.Name):
             self.annotated_names.add(node.target.id)
         super().visit_AnnAssign(node)
@@ -1033,6 +1110,7 @@ class _ParameterAssignments(_FunctionBodyFacts):
             self.visit(node.target)
 
     def visit_ExceptHandler(self: Self, /, node: ast.ExceptHandler) -> None:
+        """Visit exception handlers in the current analysis."""
         super().visit_ExceptHandler(node)
         if node.name is not None:
             assert self.locations is not None
@@ -1043,6 +1121,7 @@ class _ParameterAssignments(_FunctionBodyFacts):
     def _child(
         self: Self, /, parameters: set[str] | None, body: list[ast.AST]
     ) -> None:
+        """Create a visitor for a child scope."""
         child: _ParameterAssignments
         statement: ast.AST
         assert self.locations is not None
@@ -1052,16 +1131,19 @@ class _ParameterAssignments(_FunctionBodyFacts):
             child.visit(statement)
 
     def visit_FunctionDef(self: Self, /, node: ast.FunctionDef) -> None:
+        """Visit function definitions in the current analysis."""
         self._visit_function(node)
 
     def visit_AsyncFunctionDef(
         self: Self, /, node: ast.AsyncFunctionDef
     ) -> None:
+        """Visit async function definitions in the current analysis."""
         self._visit_function(node)
 
     def _visit_function(
         self: Self, /, node: ast.FunctionDef | ast.AsyncFunctionDef
     ) -> None:
+        """Check a function definition and its body."""
         decorator: ast.expr
         assert self.locations is not None
         self._non_variable(node.name, self.locations.definition_name(node))
@@ -1073,6 +1155,7 @@ class _ParameterAssignments(_FunctionBodyFacts):
         self._child(_parameter_names(node), list(node.body))
 
     def visit_ClassDef(self: Self, /, node: ast.ClassDef) -> None:
+        """Visit class definitions in the current analysis."""
         header: ast.AST
         super().visit_ClassDef(node)
         for header in [*node.decorator_list, *node.bases, *node.keywords]:
@@ -1080,6 +1163,7 @@ class _ParameterAssignments(_FunctionBodyFacts):
         self._child(None, list(node.body))
 
     def visit_Lambda(self: Self, /, node: ast.Lambda) -> None:
+        """Visit lambda expressions in the current analysis."""
         self.visit(node.args)
         self._child(_parameter_names(node), [node.body])
 
@@ -1089,6 +1173,7 @@ class _ParameterAssignments(_FunctionBodyFacts):
         issues: _LineIssues,
         enclosing: list[_ParameterAssignments],
     ) -> None:
+        """Report parameter assignments discovered in the scope."""
         child: _ParameterAssignments
         child_enclosing: list[_ParameterAssignments]
         line: int
@@ -1109,6 +1194,7 @@ class _ParameterAssignments(_FunctionBodyFacts):
     def _outer_parameter(
         self: Self, /, name: str, enclosing: list[_ParameterAssignments]
     ) -> bool:
+        """Resolve a parameter in the enclosing scopes."""
         outer: _ParameterAssignments
         for outer in reversed(enclosing):
             if name in outer.globals or name in outer.nonlocals:
@@ -1127,6 +1213,7 @@ class _ParameterAssignments(_FunctionBodyFacts):
 def _unannotated_parameters(
     node: ast.FunctionDef | ast.AsyncFunctionDef,
 ) -> list[ast.arg]:
+    """Find parameters without type annotations."""
     args: ast.arguments
     parameters: list[ast.arg]
 
@@ -1144,6 +1231,7 @@ def _collect_body_facts(
     declaration_nodes: set[int],
     locations: _SourceLocations | None = None,
 ) -> _FunctionBodyFacts:
+    """Collect binding and import facts for a scope body."""
     facts: _FunctionBodyFacts
     statement: ast.stmt
 
@@ -1250,6 +1338,7 @@ def _statement_placement_visit(
     source_lines: list[bytes],
     line_numbers: set[int],
 ) -> None:
+    """Check the placement of statements in a subtree."""
     child: ast.AST
     if isinstance(node, ast.stmt):
         if source_lines[node.lineno - 1][: node.col_offset].strip():
@@ -1281,6 +1370,7 @@ def _statement_placement_issues(
 
 
 def _indentation(text: str) -> int:
+    """Determine the indentation of a physical line."""
     prefix: str
 
     prefix = text[: len(text) - len(text.lstrip(" \t\f"))]
@@ -1295,6 +1385,7 @@ def _finish_physical_line_group(
     used: set[int],
     groups: list[set[int]],
 ) -> int:
+    """Finish checking a group of related physical lines."""
     first: int
     last: int
 
@@ -1466,6 +1557,7 @@ def _declaration_line(
     statement: ast.AnnAssign, locations: _SourceLocations
 ) -> int:
     # The colon establishes the annotation, even across a backslash.
+    """Locate the line of a variable declaration."""
     return locations.following(statement.target, {":"})
 
 
@@ -1476,6 +1568,7 @@ def _check_finals(
     issues: _LineIssues,
     is_module: bool = False,
 ) -> tuple[set[int], set[str]]:
+    """Check Final declarations and collect their bindings."""
     collector: _FunctionAnnotations
     direct: set[int]
     finals: set[int]
@@ -1505,6 +1598,7 @@ def _check_finals(
 def _is_property_decorator(
     decorator: ast.expr, property_decorators: frozenset[str]
 ) -> bool:
+    """Identify decorators that designate property accessors."""
     name: str
     node: ast.expr
     if isinstance(decorator, ast.Attribute) and decorator.attr in {
@@ -1544,6 +1638,7 @@ def _check_scope(
     in_class: bool = False,
     property_decorators: frozenset[str] = frozenset(),
 ) -> None:
+    """Check declaration and signature rules in a namespace."""
     annotations: list[ast.AnnAssign]
     arg: ast.arg
     args: ast.arguments
@@ -1799,6 +1894,7 @@ def _external_assignments_visit(
     module: ast.Module,
     node: ast.AST,
 ) -> None:
+    """Collect assignments to names in external scopes."""
     child: ast.AST
     child_enclosing: list[
         tuple[ast.FunctionDef | ast.AsyncFunctionDef, set[str]]
@@ -1907,10 +2003,12 @@ class _AnnotationBindings(_FunctionBodyFacts):
     """Collect static import bindings and local names that shadow them."""
 
     def __init__(self: Self, /) -> None:
+        """Initialize the visitor or collector state."""
         super().__init__()
         self.imports: dict[str, str | None] = {}
 
     def visit_Import(self: Self, /, node: ast.Import) -> None:
+        """Visit import statements in the current analysis."""
         alias: ast.alias
         super().visit_Import(node)
         for alias in node.names:
@@ -1921,6 +2019,7 @@ class _AnnotationBindings(_FunctionBodyFacts):
             )
 
     def visit_ImportFrom(self: Self, /, node: ast.ImportFrom) -> None:
+        """Visit from-import statements in the current analysis."""
         alias: ast.alias
         wildcard_imports: dict[str, str]
         super().visit_ImportFrom(node)
@@ -1949,6 +2048,7 @@ class _AnnotationBindings(_FunctionBodyFacts):
     def environment(
         self: Self, /, inherited: dict[str, str | None], parameters: set[str]
     ) -> dict[str, str | None]:
+        """Build the annotation resolution environment."""
         result: dict[str, str | None]
         shadowed: set[str]
         result = inherited | self.imports
@@ -1965,6 +2065,7 @@ class _AnnotationBindings(_FunctionBodyFacts):
 
 
 def _union_members(node: ast.expr) -> abc.Iterator[ast.expr]:
+    """Yield the members of a union annotation."""
     if isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitOr):
         yield from _union_members(node.left)
         yield from _union_members(node.right)
@@ -1978,12 +2079,14 @@ class _ModernAnnotations(ast.NodeVisitor):
     def __init__(
         self: Self, /, issues: _LineIssues, locations: _SourceLocations
     ) -> None:
+        """Initialize the visitor or collector state."""
         self.issues = issues
         self.locations = locations
         self.environment: dict[str, str | None] = {}
         self.enclosing: dict[str, str | None] = {}
 
     def _reference(self: Self, /, node: ast.expr) -> str | None:
+        """Resolve an annotation reference."""
         parent: str | None
         if isinstance(node, ast.Name):
             return self.environment.get(node.id)
@@ -2154,12 +2257,14 @@ class _ModernAnnotations(ast.NodeVisitor):
                 self.issues.add(quoted_line or opening[0], _Rule.TYPE_BRKT)
 
     def _root_annotation(self: Self, /, node: ast.expr, context: str) -> None:
+        """Check a complete annotation expression."""
         self._check_brackets(node, context, self.locations)
         self._annotation(node)
 
     def _annotation(
         self: Self, /, node: ast.expr, quoted_line: int | None = None
     ) -> None:
+        """Check an annotation and its nested expressions."""
         child: ast.expr
         children: abc.Iterator[ast.expr]
         line: int
@@ -2229,6 +2334,7 @@ class _ModernAnnotations(ast.NodeVisitor):
         is_class: bool = False,
         parameters: set[str] | None = None,
     ) -> None:
+        """Visit a namespace with its annotation environment."""
         bindings: _AnnotationBindings
         old_enclosing: dict[str, str | None]
         old_environment: dict[str, str | None]
@@ -2247,22 +2353,27 @@ class _ModernAnnotations(ast.NodeVisitor):
         self.environment, self.enclosing = old_environment, old_enclosing
 
     def visit_Module(self: Self, /, node: ast.Module) -> None:
+        """Visit module bodies in the current analysis."""
         self._body(node.body)
 
     def visit_ClassDef(self: Self, /, node: ast.ClassDef) -> None:
+        """Visit class definitions in the current analysis."""
         self._body(node.body, is_class=True)
 
     def visit_FunctionDef(self: Self, /, node: ast.FunctionDef) -> None:
+        """Visit function definitions in the current analysis."""
         self._function(node)
 
     def visit_AsyncFunctionDef(
         self: Self, /, node: ast.AsyncFunctionDef
     ) -> None:
+        """Visit async function definitions in the current analysis."""
         self._function(node)
 
     def _function(
         self: Self, /, node: ast.FunctionDef | ast.AsyncFunctionDef
     ) -> None:
+        """Check a function signature and body."""
         arg: ast.AST
         for arg in ast.walk(node.args):
             if isinstance(arg, ast.arg) and arg.annotation is not None:
@@ -2272,24 +2383,37 @@ class _ModernAnnotations(ast.NodeVisitor):
         self._body(node.body, parameters=_parameter_names(node))
 
     def visit_AnnAssign(self: Self, /, node: ast.AnnAssign) -> None:
+        """Visit annotated assignments in the current analysis."""
         self._root_annotation(node.annotation, "variable")
 
 
 def _docstring_issues(
-    body: list[ast.stmt],
+    node: ast.Module | ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef,
     locations: _SourceLocations,
     issues: _LineIssues,
 ) -> None:
-    """Check the original literal tokens of an actual Python docstring."""
+    """Check docstring presence, uniqueness and literal delimiters."""
+    body: list[ast.stmt]
     column: int
     end: int
     index: int
     line: int
     start: int
+    statement: ast.stmt
     token: tokenize.TokenInfo
     value: ast.expr
+    body = node.body
     if not body or not _is_docstring_statement(body[0]):
+        if locations.prefix_end is None or (
+            body and body[0].lineno <= locations.prefix_end
+        ):
+            line = 1 if isinstance(node, ast.Module) else node.lineno
+            issues.add(line, _Rule.DOC_ONCE)
         return
+    for statement in body[1:]:
+        if not _is_docstring_statement(statement):
+            break
+        issues.add(statement.lineno, _Rule.DOC_ONCE)
     assert isinstance(body[0], ast.Expr)
     value = body[0].value
     # AST columns count UTF-8 bytes; token columns count characters.
@@ -2306,7 +2430,7 @@ def _docstring_issues(
         if token.type == tokenize.STRING and not token.string.lstrip(
             "rRuU"
         ).startswith('"""'):
-            issues.add(token.start[0], _Rule.SYM_DOC)
+            issues.add(token.start[0], _Rule.DOC_MARK)
 
 
 def _semicolon_issues(
@@ -2325,6 +2449,8 @@ def _semicolon_issues(
 
 
 class _FunctionChecker(ast.NodeVisitor):
+    """Coordinate checks across Python namespaces."""
+
     def __init__(
         self: Self,
         /,
@@ -2333,6 +2459,7 @@ class _FunctionChecker(ast.NodeVisitor):
         ignore: frozenset[str],
         property_decorators: frozenset[str],
     ) -> None:
+        """Initialize the visitor or collector state."""
         self.filename = filename
         self.source = source
         self.locations = _SourceLocations(source)
@@ -2344,9 +2471,10 @@ class _FunctionChecker(ast.NodeVisitor):
         self.final_imports: set[str] = set()
 
     def visit_Module(self: Self, /, node: ast.Module) -> None:
+        """Visit module bodies in the current analysis."""
         finals: set[int]
         parameter_assignments: _ParameterAssignments
-        _docstring_issues(node.body, self.locations, self.issues)
+        _docstring_issues(node, self.locations, self.issues)
         parameter_assignments = _ParameterAssignments(self.locations)
         parameter_assignments.visit(node)
         parameter_assignments.report(self.issues, [])
@@ -2379,11 +2507,12 @@ class _FunctionChecker(ast.NodeVisitor):
         /,
         node: ast.FunctionDef | ast.AsyncFunctionDef,
     ) -> None:
+        """Check a function definition and its body."""
         final_imports: set[str]
         finals: set[int]
         in_class: bool | None
         statement: ast.stmt
-        _docstring_issues(node.body, self.locations, self.issues)
+        _docstring_issues(node, self.locations, self.issues)
         final_imports = self.final_imports
         finals, self.final_imports = _check_finals(
             node.body, final_imports, self.locations, self.issues
@@ -2411,16 +2540,19 @@ class _FunctionChecker(ast.NodeVisitor):
         self.final_imports = final_imports
 
     def visit_FunctionDef(self: Self, /, node: ast.FunctionDef) -> None:
+        """Visit function definitions in the current analysis."""
         self._visit_function(node)
 
     def visit_AsyncFunctionDef(
         self: Self, /, node: ast.AsyncFunctionDef
     ) -> None:
+        """Visit async function definitions in the current analysis."""
         self._visit_function(node)
 
     def visit_ClassDef(self: Self, /, node: ast.ClassDef) -> None:
+        """Visit class definitions in the current analysis."""
         in_class: bool | None
-        _docstring_issues(node.body, self.locations, self.issues)
+        _docstring_issues(node, self.locations, self.issues)
         # Class-local imports are visible in the class body, not its methods.
         _check_finals(
             node.body, self.final_imports, self.locations, self.issues
@@ -2505,6 +2637,7 @@ def _complete_prefix(
 def _next_real_token(
     lines: list[str], stop: int, error: SyntaxError, line: int, column: int
 ) -> tokenize.TokenInfo | None:
+    """Locate the next real token beyond a recovered prefix."""
     token: tokenize.TokenInfo
     try:
         for token in tokenize.generate_tokens(
@@ -2619,6 +2752,7 @@ def check_file(
     ignore: abc.Iterable[str] = (),
     property_decorators: abc.Iterable[str] = (),
 ) -> list[FunctionViolation]:
+    """Return all unsuppressed style diagnostics for a file."""
     checker: _FunctionChecker
     ignored: frozenset[str]
     issues: _LineIssues
@@ -2659,6 +2793,7 @@ def scan(
     ignore: abc.Iterable[str] = (),
     property_decorators: abc.Iterable[str] = (),
 ) -> abc.Iterator[str]:
+    """Yield formatted style diagnostics for a file."""
     line: str
     violation: FunctionViolation
     violations: list[FunctionViolation]

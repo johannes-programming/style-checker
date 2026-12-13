@@ -1,8 +1,388 @@
+[doc_mark_before_syntax_error]
+ans = "1: DOC-MARK\n4: DOC-MARK\n5: SYN-SyntaxError\n"
+
+[doc_mark_before_syntax_error.call]
+ignore = [
+    "DOC-ONCE",
+    "ALL",
+    "TYPE",
+    "DEF",
+    "LINE",
+    "IMP",
+]
+outmsg = "{line}: {rule}\n"
+
+[doc_mark_before_syntax_error.code]
+"example.py" = "\"Bad docstring.\"\n__all__: list[str] = []\ndef f() -> None:\n    'Bad function docstring.'\n    broken =\n"
+
+[doc_mark_concatenated]
+ans = "2: DOC-MARK\n3: DOC-MARK\n"
+
+[doc_mark_concatenated.call]
+ignore = [
+    "DOC-ONCE",
+    "ALL",
+    "TYPE",
+    "DEF",
+    "LINE",
+    "IMP",
+]
+outmsg = "{line}: {rule}\n"
+
+[doc_mark_concatenated.code]
+"example.py" = "(\"\"\"Valid\"\"\"\n \"invalid\"\n r'''invalid'''\n U\"\"\"valid\"\"\")\n__all__: list[str] = []\n"
+
+[doc_mark_ignore_exact]
+ans = ""
+
+[doc_mark_ignore_exact.call]
+ignore = [
+    "DOC-ONCE",
+    "ALL",
+    "TYPE",
+    "DEF",
+    "LINE",
+    "IMP",
+    "DOC-MARK",
+]
+outmsg = "{line}: {rule}\n"
+
+[doc_mark_ignore_exact.code]
+"example.py" = "\"Module docstring.\"\n__all__: list[str] = [\"Example\", \"async_example\", \"outer\"]\n\nclass Example:\n    '''Class docstring.'''\n    def method(self, /) -> None:\n        r\"Method docstring.\"\n\nasync def async_example() -> None:\n    u'Async docstring.'\n\ndef outer() -> None:\n    \"\"\"Valid outer docstring.\"\"\"\n    def inner() -> None:\n        \"\"\n    inner()\n"
+
+[doc_mark_ignore_family]
+ans = ""
+
+[doc_mark_ignore_family.call]
+ignore = [
+    "DOC-ONCE",
+    "ALL",
+    "TYPE",
+    "DEF",
+    "LINE",
+    "IMP",
+    "DOC",
+]
+outmsg = "{line}: {rule}\n"
+
+[doc_mark_ignore_family.code]
+"example.py" = "\"Module docstring.\"\n__all__: list[str] = [\"Example\", \"async_example\", \"outer\"]\n\nclass Example:\n    '''Class docstring.'''\n    def method(self, /) -> None:\n        r\"Method docstring.\"\n\nasync def async_example() -> None:\n    u'Async docstring.'\n\ndef outer() -> None:\n    \"\"\"Valid outer docstring.\"\"\"\n    def inner() -> None:\n        \"\"\n    inner()\n"
+
+[doc_mark_non_docstrings]
+ans = ""
+
+[doc_mark_non_docstrings.call]
+ignore = [
+    "DOC-ONCE",
+    "ALL",
+    "TYPE",
+    "DEF",
+    "LINE",
+    "IMP",
+]
+outmsg = "{line}: {rule}\n"
+
+[doc_mark_non_docstrings.code]
+"example.py" = "__all__: list[str] = []\n'Not a module docstring.'\nif True:\n    'Not a docstring.'\nclass A:\n    b\"Not a docstring.\"\nclass B:\n    f\"Not a docstring.\"\nclass C:\n    \"a\" + \"b\"\n"
+
+[doc_mark_scopes]
+ans = "1: DOC-MARK\n5: DOC-MARK\n7: DOC-MARK\n10: DOC-MARK\n15: DOC-MARK\n"
+
+[doc_mark_scopes.call]
+ignore = [
+    "DOC-ONCE",
+    "ALL",
+    "TYPE",
+    "DEF",
+    "LINE",
+    "IMP",
+]
+outmsg = "{line}: {rule}\n"
+
+[doc_mark_scopes.code]
+"example.py" = "\"Module docstring.\"\n__all__: list[str] = [\"Example\", \"async_example\", \"outer\"]\n\nclass Example:\n    '''Class docstring.'''\n    def method(self, /) -> None:\n        r\"Method docstring.\"\n\nasync def async_example() -> None:\n    u'Async docstring.'\n\ndef outer() -> None:\n    \"\"\"Valid outer docstring.\"\"\"\n    def inner() -> None:\n        \"\"\n    inner()\n"
+
+[doc_mark_unicode_and_deduplication]
+ans = "1: DOC-MARK\n"
+
+[doc_mark_unicode_and_deduplication.call]
+ignore = [
+    "DOC-ONCE",
+    "ALL",
+    "TYPE",
+    "DEF",
+    "LINE",
+    "IMP",
+]
+outmsg = "{line}: {rule}\n"
+
+[doc_mark_unicode_and_deduplication.code]
+"example.py" = "(\"\"\"é\"\"\" 'bad' \"bad\")\n__all__: list[str] = []\n"
+
+[doc_mark_valid]
+ans = ""
+
+[doc_mark_valid.call]
+ignore = [
+    "DOC-ONCE",
+    "ALL",
+    "TYPE",
+    "DEF",
+    "LINE",
+    "IMP",
+]
+outmsg = "{line}: {rule}\n"
+
+[doc_mark_valid.code]
+"example.py" = "r\"\"\"Valid module docstring.\"\"\"\n__all__: list[str] = [\"Example\", \"async_example\", \"ordinary\"]\n\nclass Example:\n    U\"\"\"Valid class docstring.\"\"\"\n    def method(self, /) -> None:\n        \"\"\"\"\"\"\n        'Not a docstring.'\n\nasync def async_example() -> None:\n    \"\"\"Valid multiline\n    docstring.\"\"\"\n\ndef ordinary() -> str:\n    # A string expression after a statement is not a docstring.\n    pass\n    \"Not a docstring.\"\n    return 'Ordinary string.'\n"
+
+[doc_once_comment_only]
+ans = "1: DOC-ONCE\n"
+
+[doc_once_comment_only.call]
+ignore = [
+    "ALL",
+    "TYPE",
+    "DEF",
+    "LINE",
+    "IMP",
+    "SYM",
+]
+outmsg = "{line}: {rule}\n"
+
+[doc_once_comment_only.code]
+"example.py" = "# comment\n"
+
+[doc_once_decorated]
+ans = "3: DOC-ONCE\n6: DOC-ONCE\n"
+
+[doc_once_decorated.call]
+ignore = [
+    "ALL",
+    "TYPE",
+    "DEF",
+    "LINE",
+    "IMP",
+    "SYM",
+]
+outmsg = "{line}: {rule}\n"
+
+[doc_once_decorated.code]
+"example.py" = "\"\"\"Module.\"\"\"\n@decorator\nclass C:\n    pass\n@decorator\nasync def af():\n    pass\n"
+
+[doc_once_duplicates]
+ans = "2: DOC-ONCE\n4: DOC-ONCE\n7: DOC-ONCE\n10: DOC-ONCE\n13: DOC-ONCE\n"
+
+[doc_once_duplicates.call]
+ignore = [
+    "ALL",
+    "TYPE",
+    "DEF",
+    "LINE",
+    "IMP",
+    "SYM",
+]
+outmsg = "{line}: {rule}\n"
+
+[doc_once_duplicates.code]
+"example.py" = "\"\"\"Module.\"\"\"\n\"\"\"Extra.\"\"\"\n# comment\n\"\"\"Another.\"\"\"\nclass C:\n    \"\"\"Class.\"\"\"\n    \"\"\"Extra.\"\"\"\n    def method(self, /):\n        \"\"\"Method.\"\"\"\n        \"\"\"Extra.\"\"\"\nasync def af():\n    \"\"\"Async.\"\"\"\n    \"\"\"Extra.\"\"\"\n"
+
+[doc_once_empty_file]
+ans = "1: DOC-ONCE\n"
+
+[doc_once_empty_file.call]
+ignore = [
+    "ALL",
+    "TYPE",
+    "DEF",
+    "LINE",
+    "IMP",
+    "SYM",
+]
+outmsg = "{line}: {rule}\n"
+
+[doc_once_empty_file.code]
+"example.py" = ""
+
+[doc_once_ignore_exact]
+ans = "1: DOC-MARK\n"
+
+[doc_once_ignore_exact.call]
+ignore = [
+    "ALL",
+    "TYPE",
+    "DEF",
+    "LINE",
+    "IMP",
+    "SYM",
+    "DOC-ONCE",
+]
+outmsg = "{line}: {rule}\n"
+
+[doc_once_ignore_exact.code]
+"example.py" = "\"Wrong marks.\"\n\"\"\"Extra.\"\"\"\ndef f():\n    pass\n"
+
+[doc_once_ignore_family]
+ans = ""
+
+[doc_once_ignore_family.call]
+ignore = [
+    "ALL",
+    "TYPE",
+    "DEF",
+    "LINE",
+    "IMP",
+    "SYM",
+    "DOC",
+]
+outmsg = "{line}: {rule}\n"
+
+[doc_once_ignore_family.code]
+"example.py" = "\"Wrong marks.\"\n\"\"\"Extra.\"\"\"\ndef f():\n    pass\n"
+
+[doc_once_ignore_mark]
+ans = "2: DOC-ONCE\n3: DOC-ONCE\n"
+
+[doc_once_ignore_mark.call]
+ignore = [
+    "ALL",
+    "TYPE",
+    "DEF",
+    "LINE",
+    "IMP",
+    "SYM",
+    "DOC-MARK",
+]
+outmsg = "{line}: {rule}\n"
+
+[doc_once_ignore_mark.code]
+"example.py" = "\"Wrong marks.\"\n\"\"\"Extra.\"\"\"\ndef f():\n    pass\n"
+
+[doc_once_independent]
+ans = "1: DOC-MARK\n2: DOC-ONCE\n3: DOC-ONCE\n"
+
+[doc_once_independent.call]
+ignore = [
+    "ALL",
+    "TYPE",
+    "DEF",
+    "LINE",
+    "IMP",
+    "SYM",
+]
+outmsg = "{line}: {rule}\n"
+
+[doc_once_independent.code]
+"example.py" = "\"Wrong marks.\"\n\"\"\"Extra.\"\"\"\ndef f():\n    pass\n"
+
+[doc_once_invalid_first]
+ans = "2: DOC-ONCE\n4: DOC-ONCE\n6: DOC-ONCE\n8: DOC-ONCE\n"
+
+[doc_once_invalid_first.call]
+ignore = [
+    "ALL",
+    "TYPE",
+    "DEF",
+    "LINE",
+    "IMP",
+    "SYM",
+]
+outmsg = "{line}: {rule}\n"
+
+[doc_once_invalid_first.code]
+"example.py" = "\"\"\"Module.\"\"\"\nclass C:\n    b\"bytes\"\nclass D:\n    f\"formatted\"\ndef f():\n    \"a\" + \"b\"\ndef g():\n    pass\n    \"\"\"Late.\"\"\"\n"
+
+[doc_once_missing]
+ans = "1: DOC-ONCE\n2: DOC-ONCE\n4: DOC-ONCE\n5: DOC-ONCE\n8: DOC-ONCE\n"
+
+[doc_once_missing.call]
+ignore = [
+    "ALL",
+    "TYPE",
+    "DEF",
+    "LINE",
+    "IMP",
+    "SYM",
+]
+outmsg = "{line}: {rule}\n"
+
+[doc_once_missing.code]
+"example.py" = "class C:\n    def method(self, /):\n        pass\nasync def af():\n    def nested():\n        pass\nif True:\n    class Hidden:\n        pass\n"
+
+[doc_once_semicolon]
+ans = "1: DOC-ONCE\n2: DOC-ONCE\n"
+
+[doc_once_semicolon.call]
+ignore = [
+    "ALL",
+    "TYPE",
+    "DEF",
+    "LINE",
+    "IMP",
+    "SYM",
+]
+outmsg = "{line}: {rule}\n"
+
+[doc_once_semicolon.code]
+"example.py" = "\"\"\"Module.\"\"\"; \"\"\"Extra.\"\"\"\ndef f(): \"\"\"Function.\"\"\"; \"\"\"Extra.\"\"\"\n"
+
+[doc_once_syntax_duplicate]
+ans = "2: DOC-ONCE\n3: SYN-SyntaxError\n"
+
+[doc_once_syntax_duplicate.call]
+ignore = [
+    "ALL",
+    "TYPE",
+    "DEF",
+    "LINE",
+    "IMP",
+    "SYM",
+]
+outmsg = "{line}: {rule}\n"
+
+[doc_once_syntax_duplicate.code]
+"example.py" = "\"\"\"Module.\"\"\"\n\"\"\"Extra.\"\"\"\nbroken =\n"
+
+[doc_once_syntax_prefix]
+ans = "2: DOC-ONCE\n5: SYN-SyntaxError\n"
+
+[doc_once_syntax_prefix.call]
+ignore = [
+    "ALL",
+    "TYPE",
+    "DEF",
+    "LINE",
+    "IMP",
+    "SYM",
+]
+outmsg = "{line}: {rule}\n"
+
+[doc_once_syntax_prefix.code]
+"example.py" = "\"\"\"Module.\"\"\"\ndef f():\n    pass\ndef g():\n    broken =\n"
+
+[doc_once_valid]
+ans = ""
+
+[doc_once_valid.call]
+ignore = [
+    "ALL",
+    "TYPE",
+    "DEF",
+    "LINE",
+    "IMP",
+    "SYM",
+]
+outmsg = "{line}: {rule}\n"
+
+[doc_once_valid.code]
+"example.py" = "(\"\"\"A\"\"\"\n \"\"\"B\"\"\")\nclass C:\n    \"\"\"\"\"\"\n    def method(self, /):\n        r\"\"\"Method.\"\"\"\n        return \"not a docstring\"\nasync def af():\n    u\"\"\"Async.\"\"\"\n    def nested():\n        \"\"\"Nested.\"\"\"\n        pass\n    pass\n    \"Not a docstring.\"\n    if True:\n        \"Not a docstring.\"\n"
+
 [import_rules]
 ans = "2: IMP-TYPE\n3: IMP-TYPE\n10: IMP-ABC\n11: IMP-ABC\n13: IMP-ABC\n13: IMP-WILD\n15: IMP-TYPE\n16: IMP-ABC\n18: IMP-TYPE\n19: IMP-ABC\n"
 
 [import_rules.call]
 ignore = [
+    "DOC-ONCE",
     "ALL",
     "TYPE",
     "DEF",
@@ -18,6 +398,7 @@ ans = "13: IMP-WILD\n"
 
 [import_rules_ignore_exact.call]
 ignore = [
+    "DOC-ONCE",
     "ALL",
     "TYPE",
     "DEF",
@@ -35,6 +416,7 @@ ans = ""
 
 [import_rules_ignore_family.call]
 ignore = [
+    "DOC-ONCE",
     "ALL",
     "TYPE",
     "DEF",
@@ -51,6 +433,7 @@ ans = "7: LINE-DEF\n11: LINE-DEF\n13: LINE-DEF\n15: LINE-DEF\n17: LINE-DEF\n21: 
 
 [nested_function_headers.call]
 ignore = [
+    "DOC-ONCE",
     "ALL",
     "TYPE",
     "DEF",
@@ -66,6 +449,7 @@ ans = ""
 
 [nested_function_headers_ignore.call]
 ignore = [
+    "DOC-ONCE",
     "ALL",
     "TYPE",
     "DEF",
@@ -81,145 +465,21 @@ outmsg = "{line}: {rule}\n"
 ans = "8: TYPE-TOP: declarations should appear at the beginning of the scope: 'value'!\n9: TYPE-VARS: variables requiring declarations should be declared: 'value'!\n"
 
 [ordinary_conditional_import_block.call]
+ignore = [
+    "DOC-ONCE",
+]
 outmsg = "{line}: {rule}: {desc}!\n"
 
 [ordinary_conditional_import_block.code]
 "example.py" = "__all__: list[str] = [\"value\"]\n\nimport sys\n\nif sys.platform == \"linux\":\n    import os\n\nvalue: str\nvalue = os.name\n"
 
-[sym_doc_before_syntax_error]
-ans = "1: SYM-DOC\n4: SYM-DOC\n5: SYN-SyntaxError\n"
-
-[sym_doc_before_syntax_error.call]
-ignore = [
-    "ALL",
-    "TYPE",
-    "DEF",
-    "LINE",
-    "IMP",
-]
-outmsg = "{line}: {rule}\n"
-
-[sym_doc_before_syntax_error.code]
-"example.py" = "\"Bad docstring.\"\n__all__: list[str] = []\ndef f() -> None:\n    'Bad function docstring.'\n    broken =\n"
-
-[sym_doc_concatenated]
-ans = "2: SYM-DOC\n3: SYM-DOC\n"
-
-[sym_doc_concatenated.call]
-ignore = [
-    "ALL",
-    "TYPE",
-    "DEF",
-    "LINE",
-    "IMP",
-]
-outmsg = "{line}: {rule}\n"
-
-[sym_doc_concatenated.code]
-"example.py" = "(\"\"\"Valid\"\"\"\n \"invalid\"\n r'''invalid'''\n U\"\"\"valid\"\"\")\n__all__: list[str] = []\n"
-
-[sym_doc_ignore_exact]
-ans = ""
-
-[sym_doc_ignore_exact.call]
-ignore = [
-    "ALL",
-    "TYPE",
-    "DEF",
-    "LINE",
-    "IMP",
-    "SYM-DOC",
-]
-outmsg = "{line}: {rule}\n"
-
-[sym_doc_ignore_exact.code]
-"example.py" = "\"Module docstring.\"\n__all__: list[str] = [\"Example\", \"async_example\", \"outer\"]\n\nclass Example:\n    '''Class docstring.'''\n    def method(self, /) -> None:\n        r\"Method docstring.\"\n\nasync def async_example() -> None:\n    u'Async docstring.'\n\ndef outer() -> None:\n    \"\"\"Valid outer docstring.\"\"\"\n    def inner() -> None:\n        \"\"\n    inner()\n"
-
-[sym_doc_ignore_family]
-ans = ""
-
-[sym_doc_ignore_family.call]
-ignore = [
-    "ALL",
-    "TYPE",
-    "DEF",
-    "LINE",
-    "IMP",
-    "SYM",
-]
-outmsg = "{line}: {rule}\n"
-
-[sym_doc_ignore_family.code]
-"example.py" = "\"Module docstring.\"\n__all__: list[str] = [\"Example\", \"async_example\", \"outer\"]\n\nclass Example:\n    '''Class docstring.'''\n    def method(self, /) -> None:\n        r\"Method docstring.\"\n\nasync def async_example() -> None:\n    u'Async docstring.'\n\ndef outer() -> None:\n    \"\"\"Valid outer docstring.\"\"\"\n    def inner() -> None:\n        \"\"\n    inner()\n"
-
-[sym_doc_non_docstrings]
-ans = ""
-
-[sym_doc_non_docstrings.call]
-ignore = [
-    "ALL",
-    "TYPE",
-    "DEF",
-    "LINE",
-    "IMP",
-]
-outmsg = "{line}: {rule}\n"
-
-[sym_doc_non_docstrings.code]
-"example.py" = "__all__: list[str] = []\n'Not a module docstring.'\nif True:\n    'Not a docstring.'\nclass A:\n    b\"Not a docstring.\"\nclass B:\n    f\"Not a docstring.\"\nclass C:\n    \"a\" + \"b\"\n"
-
-[sym_doc_scopes]
-ans = "1: SYM-DOC\n5: SYM-DOC\n7: SYM-DOC\n10: SYM-DOC\n15: SYM-DOC\n"
-
-[sym_doc_scopes.call]
-ignore = [
-    "ALL",
-    "TYPE",
-    "DEF",
-    "LINE",
-    "IMP",
-]
-outmsg = "{line}: {rule}\n"
-
-[sym_doc_scopes.code]
-"example.py" = "\"Module docstring.\"\n__all__: list[str] = [\"Example\", \"async_example\", \"outer\"]\n\nclass Example:\n    '''Class docstring.'''\n    def method(self, /) -> None:\n        r\"Method docstring.\"\n\nasync def async_example() -> None:\n    u'Async docstring.'\n\ndef outer() -> None:\n    \"\"\"Valid outer docstring.\"\"\"\n    def inner() -> None:\n        \"\"\n    inner()\n"
-
-[sym_doc_unicode_and_deduplication]
-ans = "1: SYM-DOC\n"
-
-[sym_doc_unicode_and_deduplication.call]
-ignore = [
-    "ALL",
-    "TYPE",
-    "DEF",
-    "LINE",
-    "IMP",
-]
-outmsg = "{line}: {rule}\n"
-
-[sym_doc_unicode_and_deduplication.code]
-"example.py" = "(\"\"\"é\"\"\" 'bad' \"bad\")\n__all__: list[str] = []\n"
-
-[sym_doc_valid]
-ans = ""
-
-[sym_doc_valid.call]
-ignore = [
-    "ALL",
-    "TYPE",
-    "DEF",
-    "LINE",
-    "IMP",
-]
-outmsg = "{line}: {rule}\n"
-
-[sym_doc_valid.code]
-"example.py" = "r\"\"\"Valid module docstring.\"\"\"\n__all__: list[str] = [\"Example\", \"async_example\", \"ordinary\"]\n\nclass Example:\n    U\"\"\"Valid class docstring.\"\"\"\n    def method(self, /) -> None:\n        \"\"\"\"\"\"\n        'Not a docstring.'\n\nasync def async_example() -> None:\n    \"\"\"Valid multiline\n    docstring.\"\"\"\n\ndef ordinary() -> str:\n    # A string expression after a statement is not a docstring.\n    pass\n    \"Not a docstring.\"\n    return 'Ordinary string.'\n"
-
 [type_checking_import_blocks]
 ans = "5: IMP-TYPE: members of typing should be imported directly!\n9: IMP-ABC: collections.abc should be imported as a module!\n12: IMP-ABC: collections.abc should be imported as a module!\n"
 
 [type_checking_import_blocks.call]
+ignore = [
+    "DOC-ONCE",
+]
 outmsg = "{line}: {rule}: {desc}!\n"
 
 [type_checking_import_blocks.code]
@@ -229,6 +489,9 @@ outmsg = "{line}: {rule}: {desc}!\n"
 ans = "1: LINE-TW: physical lines should not end with trailing whitespace!\n2: LINE-TW: physical lines should not end with trailing whitespace!\n3: LINE-TW: physical lines should not end with trailing whitespace!\n5: LINE-TW: physical lines should not end with trailing whitespace!\n6: LINE-TW: physical lines should not end with trailing whitespace!\n9: LINE-NL: nonempty files should end with a linebreak!\n9: LINE-TW: physical lines should not end with trailing whitespace!\n"
 
 [whitespace_all_physical_line_types.call]
+ignore = [
+    "DOC-ONCE",
+]
 outmsg = "{line}: {rule}: {desc}!\n"
 
 [whitespace_all_physical_line_types.code]
@@ -238,6 +501,9 @@ outmsg = "{line}: {rule}: {desc}!\n"
 ans = "2: LINE-TW: physical lines should not end with trailing whitespace!\n3: LINE-TW: physical lines should not end with trailing whitespace!\n4: LINE-TW: physical lines should not end with trailing whitespace!\n"
 
 [whitespace_class_and_decorator.call]
+ignore = [
+    "DOC-ONCE",
+]
 outmsg = "{line}: {rule}: {desc}!\n"
 
 [whitespace_class_and_decorator.code]
@@ -247,6 +513,9 @@ outmsg = "{line}: {rule}: {desc}!\n"
 ans = "1: ALL-ONCE: '__all__' should be defined exactly once!\n"
 
 [whitespace_empty_and_whitespace_only_files.call]
+ignore = [
+    "DOC-ONCE",
+]
 outmsg = "{line}: {rule}: {desc}!\n"
 
 [whitespace_empty_and_whitespace_only_files.code]
@@ -256,6 +525,9 @@ outmsg = "{line}: {rule}: {desc}!\n"
 ans = "1: ALL-ONCE: '__all__' should be defined exactly once!\n1: LINE-BL: files should not end with whitespace-only lines!\n"
 
 [whitespace_empty_and_whitespace_only_files_2.call]
+ignore = [
+    "DOC-ONCE",
+]
 outmsg = "{line}: {rule}: {desc}!\n"
 
 [whitespace_empty_and_whitespace_only_files_2.code]
@@ -265,6 +537,9 @@ outmsg = "{line}: {rule}: {desc}!\n"
 ans = "1: ALL-ONCE: '__all__' should be defined exactly once!\n1: LINE-BL: files should not end with whitespace-only lines!\n1: LINE-NL: nonempty files should end with a linebreak!\n1: LINE-TW: physical lines should not end with trailing whitespace!\n"
 
 [whitespace_empty_and_whitespace_only_files_3.call]
+ignore = [
+    "DOC-ONCE",
+]
 outmsg = "{line}: {rule}: {desc}!\n"
 
 [whitespace_empty_and_whitespace_only_files_3.code]
@@ -274,6 +549,9 @@ outmsg = "{line}: {rule}: {desc}!\n"
 ans = "3: ALL-DEAD: unused module names should be listed in '__all__': 'f'!\n3: ALL-ONCE: '__all__' should be defined exactly once!\n3: LINE-NL: nonempty files should end with a linebreak!\n3: TYPE-PROH: prohibited declarations should be omitted: 'unused'!\n"
 
 [whitespace_eof_violations_use_last_physical_line.call]
+ignore = [
+    "DOC-ONCE",
+]
 outmsg = "{line}: {rule}: {desc}!\n"
 
 [whitespace_eof_violations_use_last_physical_line.code]
@@ -283,6 +561,9 @@ outmsg = "{line}: {rule}: {desc}!\n"
 ans = "3: ALL-DEAD: unused module names should be listed in '__all__': 'f'!\n3: ALL-ONCE: '__all__' should be defined exactly once!\n3: TYPE-PROH: prohibited declarations should be omitted: 'unused'!\n"
 
 [whitespace_eof_violations_use_last_physical_line_2.call]
+ignore = [
+    "DOC-ONCE",
+]
 outmsg = "{line}: {rule}: {desc}!\n"
 
 [whitespace_eof_violations_use_last_physical_line_2.code]
@@ -292,6 +573,9 @@ outmsg = "{line}: {rule}: {desc}!\n"
 ans = "4: ALL-DEAD: unused module names should be listed in '__all__': 'f'!\n4: ALL-ONCE: '__all__' should be defined exactly once!\n4: LINE-BL: files should not end with whitespace-only lines!\n4: TYPE-PROH: prohibited declarations should be omitted: 'unused'!\n"
 
 [whitespace_eof_violations_use_last_physical_line_3.call]
+ignore = [
+    "DOC-ONCE",
+]
 outmsg = "{line}: {rule}: {desc}!\n"
 
 [whitespace_eof_violations_use_last_physical_line_3.code]
@@ -301,6 +585,9 @@ outmsg = "{line}: {rule}: {desc}!\n"
 ans = "4: ALL-DEAD: unused module names should be listed in '__all__': 'f'!\n4: ALL-ONCE: '__all__' should be defined exactly once!\n4: LINE-NL: nonempty files should end with a linebreak!\n4: TYPE-PROH: prohibited declarations should be omitted: 'unused'!\n"
 
 [whitespace_eof_violations_use_last_physical_line_4.call]
+ignore = [
+    "DOC-ONCE",
+]
 outmsg = "{line}: {rule}: {desc}!\n"
 
 [whitespace_eof_violations_use_last_physical_line_4.code]
@@ -310,6 +597,9 @@ outmsg = "{line}: {rule}: {desc}!\n"
 ans = "5: ALL-DEAD: unused module names should be listed in '__all__': 'f'!\n5: ALL-ONCE: '__all__' should be defined exactly once!\n5: LINE-BL: files should not end with whitespace-only lines!\n5: TYPE-PROH: prohibited declarations should be omitted: 'unused'!\n"
 
 [whitespace_eof_violations_use_last_physical_line_5.call]
+ignore = [
+    "DOC-ONCE",
+]
 outmsg = "{line}: {rule}: {desc}!\n"
 
 [whitespace_eof_violations_use_last_physical_line_5.code]
@@ -319,6 +609,9 @@ outmsg = "{line}: {rule}: {desc}!\n"
 ans = "3: LINE-BL: files should not end with whitespace-only lines!\n3: TYPE-PROH: prohibited declarations should be omitted: 'unused'!\n"
 
 [whitespace_eof_violations_use_last_physical_line_6.call]
+ignore = [
+    "DOC-ONCE",
+]
 outmsg = "{line}: {rule}: {desc}!\n"
 
 [whitespace_eof_violations_use_last_physical_line_6.code]
@@ -328,6 +621,9 @@ outmsg = "{line}: {rule}: {desc}!\n"
 ans = "4: LINE-TW: physical lines should not end with trailing whitespace!\n"
 
 [whitespace_interior_blank_lines.call]
+ignore = [
+    "DOC-ONCE",
+]
 outmsg = "{line}: {rule}: {desc}!\n"
 
 [whitespace_interior_blank_lines.code]
@@ -337,6 +633,9 @@ outmsg = "{line}: {rule}: {desc}!\n"
 ans = ""
 
 [whitespace_line_breaks_and_eof.call]
+ignore = [
+    "DOC-ONCE",
+]
 outmsg = "{line}: {rule}: {desc}!\n"
 
 [whitespace_line_breaks_and_eof.code]
@@ -346,6 +645,9 @@ outmsg = "{line}: {rule}: {desc}!\n"
 ans = ""
 
 [whitespace_line_breaks_and_eof_2.call]
+ignore = [
+    "DOC-ONCE",
+]
 outmsg = "{line}: {rule}: {desc}!\n"
 
 [whitespace_line_breaks_and_eof_2.code]
@@ -355,6 +657,9 @@ outmsg = "{line}: {rule}: {desc}!\n"
 ans = ""
 
 [whitespace_line_breaks_and_eof_3.call]
+ignore = [
+    "DOC-ONCE",
+]
 outmsg = "{line}: {rule}: {desc}!\n"
 
 [whitespace_line_breaks_and_eof_3.code]
@@ -364,6 +669,9 @@ outmsg = "{line}: {rule}: {desc}!\n"
 ans = "1: LINE-NL: nonempty files should end with a linebreak!\n"
 
 [whitespace_line_breaks_and_eof_4.call]
+ignore = [
+    "DOC-ONCE",
+]
 outmsg = "{line}: {rule}: {desc}!\n"
 
 [whitespace_line_breaks_and_eof_4.code]
@@ -373,6 +681,9 @@ outmsg = "{line}: {rule}: {desc}!\n"
 ans = "1: LINE-NL: nonempty files should end with a linebreak!\n1: LINE-TW: physical lines should not end with trailing whitespace!\n"
 
 [whitespace_line_breaks_and_eof_5.call]
+ignore = [
+    "DOC-ONCE",
+]
 outmsg = "{line}: {rule}: {desc}!\n"
 
 [whitespace_line_breaks_and_eof_5.code]
@@ -382,6 +693,9 @@ outmsg = "{line}: {rule}: {desc}!\n"
 ans = "3: DEF-SELF: the first argument should be positional-only!\n3: LINE-STMT: simple statements should start at the beginning of a physical line!\n3: LINE-TW: physical lines should not end with trailing whitespace!\n3: TYPE-PRMS: function parameters should have type annotations: 'self'!\n3: TYPE-RET: functions should have return type annotations!\n"
 
 [whitespace_multiple_rules_and_scopes_on_one_line.call]
+ignore = [
+    "DOC-ONCE",
+]
 outmsg = "{line}: {rule}: {desc}!\n"
 
 [whitespace_multiple_rules_and_scopes_on_one_line.code]
@@ -391,6 +705,9 @@ outmsg = "{line}: {rule}: {desc}!\n"
 ans = "2: LINE-BL: files should not end with whitespace-only lines!\n3: LINE-BL: files should not end with whitespace-only lines!\n3: LINE-TW: physical lines should not end with trailing whitespace!\n4: LINE-BL: files should not end with whitespace-only lines!\n"
 
 [whitespace_trailing_blank_lines.call]
+ignore = [
+    "DOC-ONCE",
+]
 outmsg = "{line}: {rule}: {desc}!\n"
 
 [whitespace_trailing_blank_lines.code]
@@ -400,6 +717,9 @@ outmsg = "{line}: {rule}: {desc}!\n"
 ans = "2: LINE-BL: files should not end with whitespace-only lines!\n3: LINE-BL: files should not end with whitespace-only lines!\n3: LINE-TW: physical lines should not end with trailing whitespace!\n4: LINE-BL: files should not end with whitespace-only lines!\n"
 
 [whitespace_trailing_blank_lines_2.call]
+ignore = [
+    "DOC-ONCE",
+]
 outmsg = "{line}: {rule}: {desc}!\n"
 
 [whitespace_trailing_blank_lines_2.code]
@@ -409,6 +729,9 @@ outmsg = "{line}: {rule}: {desc}!\n"
 ans = "2: LINE-BL: files should not end with whitespace-only lines!\n3: LINE-BL: files should not end with whitespace-only lines!\n3: LINE-TW: physical lines should not end with trailing whitespace!\n4: LINE-BL: files should not end with whitespace-only lines!\n"
 
 [whitespace_trailing_blank_lines_3.call]
+ignore = [
+    "DOC-ONCE",
+]
 outmsg = "{line}: {rule}: {desc}!\n"
 
 [whitespace_trailing_blank_lines_3.code]
@@ -418,6 +741,9 @@ outmsg = "{line}: {rule}: {desc}!\n"
 ans = "2: LINE-BL: files should not end with whitespace-only lines!\n3: LINE-BL: files should not end with whitespace-only lines!\n3: LINE-NL: nonempty files should end with a linebreak!\n3: LINE-TW: physical lines should not end with trailing whitespace!\n"
 
 [whitespace_trailing_blank_lines_4.call]
+ignore = [
+    "DOC-ONCE",
+]
 outmsg = "{line}: {rule}: {desc}!\n"
 
 [whitespace_trailing_blank_lines_4.code]
@@ -427,6 +753,9 @@ outmsg = "{line}: {rule}: {desc}!\n"
 ans = "3: LINE-TW: physical lines should not end with trailing whitespace!\n4: LINE-TW: physical lines should not end with trailing whitespace!\n"
 
 [whitespace_trailing_whitespace_and_deep_indentation.call]
+ignore = [
+    "DOC-ONCE",
+]
 outmsg = "{line}: {rule}: {desc}!\n"
 
 [whitespace_trailing_whitespace_and_deep_indentation.code]
@@ -436,6 +765,9 @@ outmsg = "{line}: {rule}: {desc}!\n"
 ans = "3: LINE-CONT: physical lines should not be indented two or more levels deeper than the first line!\n3: LINE-TW: physical lines should not end with trailing whitespace!\n4: LINE-TW: physical lines should not end with trailing whitespace!\n"
 
 [whitespace_trailing_whitespace_and_deep_indentation_2.call]
+ignore = [
+    "DOC-ONCE",
+]
 outmsg = "{line}: {rule}: {desc}!\n"
 
 [whitespace_trailing_whitespace_and_deep_indentation_2.code]

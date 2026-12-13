@@ -1,3 +1,5 @@
+"""Check example fixtures against their expected diagnostics."""
+
 __all__: list[str] = ["TestExample"]
 
 import contextlib
@@ -15,16 +17,20 @@ import style_checker
 
 
 class Cfg(enum.Enum):
+    """Load and materialize the test fixture configuration."""
+
     cfg = None
 
     @cached_property
     def data(self: Self, /) -> dict[str, Any]:
+        """Load the TOML fixture definitions."""
         return tomllib.loads(
             (Path(__file__).parent / "testdata.toml").read_text(),
         )
 
     @staticmethod
     def make_file(*, file: str, root: Path, text: str) -> None:
+        """Write a fixture file under the temporary root."""
         part: str
         path: Path
         path = root
@@ -34,7 +40,10 @@ class Cfg(enum.Enum):
 
 
 class TestExample(unittest.TestCase):
+    """Check the expected outputs of the example fixtures."""
+
     def go(self: Self, file: Path, /) -> None:
+        """Run an example fixture and compare its output."""
         calldata: dict[str, Any]
         exception: ExceptionGroup[Exception] | None
         expected: str
@@ -63,6 +72,7 @@ class TestExample(unittest.TestCase):
         call: dict[str, Any],
         code: dict[str, Any],
     ) -> None:
+        """Materialize and check an inline test fixture."""
         exception: ExceptionGroup | None
         stdout: io.StringIO
         tmp: Path
@@ -92,12 +102,14 @@ class TestExample(unittest.TestCase):
     def test_example(self: Self, /) -> None:
         # This is the example runner itself: it discovers all fixtures
         # and checks their output and exception status.
+        """Check all directory-based fixtures."""
         file: Path
         for file in (Path(__file__).parent / "examples").rglob("ans.txt"):
             with self.subTest(key=os.path.basename(file.parent)):
                 self.go(file)
 
     def test_testdata(self: Self, /) -> None:
+        """Check all inline TOML fixtures."""
         x: str
         y: dict[str, Any]
         for x, y in Cfg.cfg.data.items():

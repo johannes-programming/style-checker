@@ -1,4 +1,5 @@
 ignore = [
+    "DOC-ONCE",
     "LINE-IND",
 ]
 outmsg = "{line}: {rule}: {desc}!\n"

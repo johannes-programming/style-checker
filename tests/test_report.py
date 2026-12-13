@@ -13,7 +13,10 @@ import style_checker
 
 
 class TestReport(unittest.TestCase):
+    """Exercise report formatting and diagnostic identity."""
+
     def test_custom_punctuation(self: Self, /) -> None:
+        """Check custom report punctuation."""
         caught: Any
         directory: str
         expected: list[str]
@@ -52,11 +55,13 @@ class TestReport(unittest.TestCase):
             )
 
     def test_custom_separators(self: Self, /) -> None:
+        """Check custom report separators."""
         directory: str
         with tempfile.TemporaryDirectory() as directory:
             self.temp_custom_separators(directory=directory)
 
     def temp_custom_separators(self: Self, /, *, directory: str) -> None:
+        """Exercise report separators in temporary files."""
         args: list[str]
         caught: Any
         expected: list[str]
@@ -110,6 +115,7 @@ class TestReport(unittest.TestCase):
         outmsg: str,
         path: Path,
     ) -> None:
+        """Compare output and exceptions for a custom separator."""
         caught: Any
         output: io.StringIO
         output = io.StringIO()
