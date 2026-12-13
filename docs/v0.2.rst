@@ -202,7 +202,8 @@ closing colon.
 ^^^^^^^^^^^^^^^
 
 Annotations must not use legacy aliases from ``typing`` for which Python 3.11
-provides modern alternatives. This applies to variable, parameter and return
+provides modern alternatives, or ``TypeAlias`` from ``typing`` or
+``typing_extensions``. This applies to variable, parameter and return
 annotations, including class attributes, nested types and quoted forward
 annotations. The checker recognizes direct imports, qualified references and
 import aliases in the relevant namespace. Importing the names alone, using
@@ -230,6 +231,9 @@ The forbidden names and their alternatives are:
     ``AsyncContextManager`` → ``AbstractAsyncContextManager``.
 * ``re``: ``Match`` and ``Pattern`` (same names).
 * Unions: ``Optional[T]`` → ``T | None`` and ``Union[T, U]`` → ``T | U``.
+* Type aliases: ``Alias: TypeAlias = T`` → ``Alias = TypeAliasType("Alias", T)``
+    (``TypeAliasType`` from ``typing_extensions`` on Python 3.11, or from
+    ``typing`` on Python 3.12 and later).
 
 For example, ``typing.List[typing.Optional[int]]`` must instead be written
 as ``list[int | None]``. The diagnostic lists the original typing names on

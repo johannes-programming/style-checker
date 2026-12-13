@@ -1824,7 +1824,7 @@ def _external_assignments_visit(
         )
 
 
-# Fixed Python 3.11 baseline, independent of the interpreter running the checker.
+# Fixed Python 3.11 baseline, including the TypeAliasType backport.
 _MODERN_TYPING_ALIASES = {
     "AbstractSet": "collections.abc.Set",
     "AsyncContextManager": "contextlib.AbstractAsyncContextManager",
@@ -1867,6 +1867,7 @@ _MODERN_TYPING_ALIASES = {
     "Text": "str",
     "Tuple": "tuple",
     "Type": "type",
+    "TypeAlias": "typing_extensions.TypeAliasType",
     "Union": "T | U",
     "ValuesView": "collections.abc.ValuesView",
 }
@@ -2153,6 +2154,8 @@ class _ModernAnnotations(ast.NodeVisitor):
             name = name.removeprefix("typing.").removeprefix("re.")
             if name in _MODERN_TYPING_ALIASES:
                 self.issues.add(line, _Rule.TYPE_UPDT, repr(name))
+        elif name == "typing_extensions.TypeAlias":
+            self.issues.add(line, _Rule.TYPE_UPDT, repr("TypeAlias"))
         if isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitOr):
             members = list(_union_members(node))
             none_members = [

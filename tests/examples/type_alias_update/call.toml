@@ -1,0 +1,6 @@
+ignore = [
+    "IMP-TYPE",
+    "TYPE-BARE",
+    "TYPE-VARS",
+]
+outmsg = "{line}: {rule}: {desc}!\n"

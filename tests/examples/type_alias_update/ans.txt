@@ -1,0 +1,5 @@
+10: TYPE-UPDT: annotations should use modern alternatives to typing aliases: 'TypeAlias'!
+11: TYPE-UPDT: annotations should use modern alternatives to typing aliases: 'TypeAlias'!
+12: TYPE-UPDT: annotations should use modern alternatives to typing aliases: 'TypeAlias'!
+13: TYPE-UPDT: annotations should use modern alternatives to typing aliases: 'TypeAlias'!
+14: TYPE-UPDT: annotations should use modern alternatives to typing aliases: 'TypeAlias'!
