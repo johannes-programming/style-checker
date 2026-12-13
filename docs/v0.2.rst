@@ -430,6 +430,18 @@ starting lines. At most one diagnostic is emitted per physical line.
 Symbols (``SYM``)
 ~~~~~~~~~~~~~~~~~
 
+``"SYM-DOC"``
+^^^^^^^^^^^^^
+
+Docstrings of modules, classes, functions and async functions must use
+triple double quotes (``"""``), including single-line and empty docstrings.
+Raw and Unicode string prefixes are permitted. If a docstring consists of
+implicitly concatenated string literals, each literal must use triple double
+quotes. Parentheses around the docstring are permitted. Other string literals,
+including string expressions that are not docstrings, are unaffected.
+Each physical line on which a nonconforming docstring literal starts produces
+one diagnostic.
+
 ``"SYM-SEMI"``
 ^^^^^^^^^^^^^^
 

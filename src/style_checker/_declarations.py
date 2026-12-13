@@ -107,6 +107,7 @@ class _Rule(Enum):
     IMP_ABC = "collections.abc should be imported as a module"
     IMP_WILD = "wildcard imports should not be used"
     IMP_NPUB = "nonpublic standard library names should not be imported"
+    SYM_DOC = "docstrings should use triple double quotes"
     SYM_SEMI = "semicolons should not be used"
     TYPE_UPDT = "annotations should use modern alternatives to typing aliases"
     TYPE_NONE = "None should be the last member of a union annotation"
@@ -2274,6 +2275,40 @@ class _ModernAnnotations(ast.NodeVisitor):
         self._root_annotation(node.annotation, "variable")
 
 
+def _docstring_issues(
+    body: list[ast.stmt],
+    locations: _SourceLocations,
+    issues: _LineIssues,
+) -> None:
+    """Check the original literal tokens of an actual Python docstring."""
+    column: int
+    end: int
+    index: int
+    line: int
+    start: int
+    token: tokenize.TokenInfo
+    value: ast.expr
+    if not body or not _is_docstring_statement(body[0]):
+        return
+    assert isinstance(body[0], ast.Expr)
+    value = body[0].value
+    # AST columns count UTF-8 bytes; token columns count characters.
+    line = value.lineno
+    column = len(locations.lines[line - 1][: value.col_offset].decode("utf-8"))
+    start = bisect_left(locations.positions, (line, column))
+    line = value.end_lineno or value.lineno
+    column = len(
+        locations.lines[line - 1][: value.end_col_offset].decode("utf-8")
+    )
+    end = bisect_left(locations.positions, (line, column))
+    for index in range(start, end):
+        token = locations.tokens[index]
+        if token.type == tokenize.STRING and not token.string.lstrip(
+            "rRuU"
+        ).startswith('"""'):
+            issues.add(token.start[0], _Rule.SYM_DOC)
+
+
 def _semicolon_issues(
     source: str, issues: _LineIssues, stop: int | None = None
 ) -> None:
@@ -2311,6 +2346,7 @@ class _FunctionChecker(ast.NodeVisitor):
     def visit_Module(self: Self, /, node: ast.Module) -> None:
         finals: set[int]
         parameter_assignments: _ParameterAssignments
+        _docstring_issues(node.body, self.locations, self.issues)
         parameter_assignments = _ParameterAssignments(self.locations)
         parameter_assignments.visit(node)
         parameter_assignments.report(self.issues, [])
@@ -2347,6 +2383,7 @@ class _FunctionChecker(ast.NodeVisitor):
         finals: set[int]
         in_class: bool | None
         statement: ast.stmt
+        _docstring_issues(node.body, self.locations, self.issues)
         final_imports = self.final_imports
         finals, self.final_imports = _check_finals(
             node.body, final_imports, self.locations, self.issues
@@ -2383,6 +2420,7 @@ class _FunctionChecker(ast.NodeVisitor):
 
     def visit_ClassDef(self: Self, /, node: ast.ClassDef) -> None:
         in_class: bool | None
+        _docstring_issues(node.body, self.locations, self.issues)
         # Class-local imports are visible in the class body, not its methods.
         _check_finals(
             node.body, self.final_imports, self.locations, self.issues

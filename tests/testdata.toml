@@ -86,6 +86,136 @@ outmsg = "{line}: {rule}: {desc}!\n"
 [ordinary_conditional_import_block.code]
 "example.py" = "__all__: list[str] = [\"value\"]\n\nimport sys\n\nif sys.platform == \"linux\":\n    import os\n\nvalue: str\nvalue = os.name\n"
 
+[sym_doc_before_syntax_error]
+ans = "1: SYM-DOC\n4: SYM-DOC\n5: SYN-SyntaxError\n"
+
+[sym_doc_before_syntax_error.call]
+ignore = [
+    "ALL",
+    "TYPE",
+    "DEF",
+    "LINE",
+    "IMP",
+]
+outmsg = "{line}: {rule}\n"
+
+[sym_doc_before_syntax_error.code]
+"example.py" = "\"Bad docstring.\"\n__all__: list[str] = []\ndef f() -> None:\n    'Bad function docstring.'\n    broken =\n"
+
+[sym_doc_concatenated]
+ans = "2: SYM-DOC\n3: SYM-DOC\n"
+
+[sym_doc_concatenated.call]
+ignore = [
+    "ALL",
+    "TYPE",
+    "DEF",
+    "LINE",
+    "IMP",
+]
+outmsg = "{line}: {rule}\n"
+
+[sym_doc_concatenated.code]
+"example.py" = "(\"\"\"Valid\"\"\"\n \"invalid\"\n r'''invalid'''\n U\"\"\"valid\"\"\")\n__all__: list[str] = []\n"
+
+[sym_doc_ignore_exact]
+ans = ""
+
+[sym_doc_ignore_exact.call]
+ignore = [
+    "ALL",
+    "TYPE",
+    "DEF",
+    "LINE",
+    "IMP",
+    "SYM-DOC",
+]
+outmsg = "{line}: {rule}\n"
+
+[sym_doc_ignore_exact.code]
+"example.py" = "\"Module docstring.\"\n__all__: list[str] = [\"Example\", \"async_example\", \"outer\"]\n\nclass Example:\n    '''Class docstring.'''\n    def method(self, /) -> None:\n        r\"Method docstring.\"\n\nasync def async_example() -> None:\n    u'Async docstring.'\n\ndef outer() -> None:\n    \"\"\"Valid outer docstring.\"\"\"\n    def inner() -> None:\n        \"\"\n    inner()\n"
+
+[sym_doc_ignore_family]
+ans = ""
+
+[sym_doc_ignore_family.call]
+ignore = [
+    "ALL",
+    "TYPE",
+    "DEF",
+    "LINE",
+    "IMP",
+    "SYM",
+]
+outmsg = "{line}: {rule}\n"
+
+[sym_doc_ignore_family.code]
+"example.py" = "\"Module docstring.\"\n__all__: list[str] = [\"Example\", \"async_example\", \"outer\"]\n\nclass Example:\n    '''Class docstring.'''\n    def method(self, /) -> None:\n        r\"Method docstring.\"\n\nasync def async_example() -> None:\n    u'Async docstring.'\n\ndef outer() -> None:\n    \"\"\"Valid outer docstring.\"\"\"\n    def inner() -> None:\n        \"\"\n    inner()\n"
+
+[sym_doc_non_docstrings]
+ans = ""
+
+[sym_doc_non_docstrings.call]
+ignore = [
+    "ALL",
+    "TYPE",
+    "DEF",
+    "LINE",
+    "IMP",
+]
+outmsg = "{line}: {rule}\n"
+
+[sym_doc_non_docstrings.code]
+"example.py" = "__all__: list[str] = []\n'Not a module docstring.'\nif True:\n    'Not a docstring.'\nclass A:\n    b\"Not a docstring.\"\nclass B:\n    f\"Not a docstring.\"\nclass C:\n    \"a\" + \"b\"\n"
+
+[sym_doc_scopes]
+ans = "1: SYM-DOC\n5: SYM-DOC\n7: SYM-DOC\n10: SYM-DOC\n15: SYM-DOC\n"
+
+[sym_doc_scopes.call]
+ignore = [
+    "ALL",
+    "TYPE",
+    "DEF",
+    "LINE",
+    "IMP",
+]
+outmsg = "{line}: {rule}\n"
+
+[sym_doc_scopes.code]
+"example.py" = "\"Module docstring.\"\n__all__: list[str] = [\"Example\", \"async_example\", \"outer\"]\n\nclass Example:\n    '''Class docstring.'''\n    def method(self, /) -> None:\n        r\"Method docstring.\"\n\nasync def async_example() -> None:\n    u'Async docstring.'\n\ndef outer() -> None:\n    \"\"\"Valid outer docstring.\"\"\"\n    def inner() -> None:\n        \"\"\n    inner()\n"
+
+[sym_doc_unicode_and_deduplication]
+ans = "1: SYM-DOC\n"
+
+[sym_doc_unicode_and_deduplication.call]
+ignore = [
+    "ALL",
+    "TYPE",
+    "DEF",
+    "LINE",
+    "IMP",
+]
+outmsg = "{line}: {rule}\n"
+
+[sym_doc_unicode_and_deduplication.code]
+"example.py" = "(\"\"\"é\"\"\" 'bad' \"bad\")\n__all__: list[str] = []\n"
+
+[sym_doc_valid]
+ans = ""
+
+[sym_doc_valid.call]
+ignore = [
+    "ALL",
+    "TYPE",
+    "DEF",
+    "LINE",
+    "IMP",
+]
+outmsg = "{line}: {rule}\n"
+
+[sym_doc_valid.code]
+"example.py" = "r\"\"\"Valid module docstring.\"\"\"\n__all__: list[str] = [\"Example\", \"async_example\", \"ordinary\"]\n\nclass Example:\n    U\"\"\"Valid class docstring.\"\"\"\n    def method(self, /) -> None:\n        \"\"\"\"\"\"\n        'Not a docstring.'\n\nasync def async_example() -> None:\n    \"\"\"Valid multiline\n    docstring.\"\"\"\n\ndef ordinary() -> str:\n    # A string expression after a statement is not a docstring.\n    pass\n    \"Not a docstring.\"\n    return 'Ordinary string.'\n"
+
 [type_checking_import_blocks]
 ans = "5: IMP-TYPE: members of typing should be imported directly!\n9: IMP-ABC: collections.abc should be imported as a module!\n12: IMP-ABC: collections.abc should be imported as a module!\n"
 
