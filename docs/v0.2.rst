@@ -407,6 +407,26 @@ from ``collections.abc``.
 
 Wildcard imports (using ``*``) are forbidden.
 
+``"IMP-NPUB"``
+^^^^^^^^^^^^^^^
+
+Absolute imports from the Python standard library must not contain names
+starting with an underscore. This applies to each component of a dotted
+module name and to names imported with ``from``. Aliases introduced by
+``as`` are not checked. Standard-library membership is determined by the
+first module component using ``sys.stdlib_module_names`` of the Python
+interpreter running the checker. Relative imports and imports from other
+libraries are not checked by this rule. ``from __future__`` compiler
+directives are exempt.
+
+For example, ``import _io``, ``from argparse import _Action`` and
+``import importlib._bootstrap`` violate the rule, but
+``import argparse as _argparse`` does not.
+
+A nonpublic source module in a ``from`` import is reported at the start
+of the statement; nonpublic imported names are reported at their own
+starting lines. At most one diagnostic is emitted per physical line.
+
 Symbols (``SYM``)
 ~~~~~~~~~~~~~~~~~
 

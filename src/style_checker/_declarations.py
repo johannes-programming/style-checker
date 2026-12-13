@@ -42,6 +42,7 @@ __all__: list[str] = [
 import ast
 import io
 import symtable
+import sys
 import tokenize
 from bisect import bisect_left
 from collections import Counter
@@ -105,6 +106,7 @@ class _Rule(Enum):
     IMP_TYPE = "members of typing should be imported directly"
     IMP_ABC = "collections.abc should be imported as a module"
     IMP_WILD = "wildcard imports should not be used"
+    IMP_NPUB = "nonpublic standard library names should not be imported"
     SYM_SEMI = "semicolons should not be used"
     TYPE_UPDT = "annotations should use modern alternatives to typing aliases"
     TYPE_NONE = "None should be the last member of a union annotation"
@@ -601,6 +603,10 @@ def _is_final_annotation(annotation: ast.expr, imports: set[str]) -> bool:
     )
 
 
+def _has_nonpublic_component(name: str) -> bool:
+    return any(part.startswith("_") for part in name.split("."))
+
+
 class _FunctionBodyFacts(ast.NodeVisitor):
     """Collect scope binding/read facts without descending into nested scopes."""
 
@@ -626,6 +632,7 @@ class _FunctionBodyFacts(ast.NodeVisitor):
         self.typevar_factories: set[str] = set()
         self.typevar_modules: set[str] = {"typing", "typing_extensions"}
         self.abc_imports: set[int] = set()
+        self.nonpublic_imports: set[int] = set()
         self.typing_imports: set[int] = set()
         self.wildcard_imports: set[int] = set()
 
@@ -633,6 +640,8 @@ class _FunctionBodyFacts(ast.NodeVisitor):
         line: int
         for line in sorted(self.abc_imports):
             issues.add(line, _Rule.IMP_ABC)
+        for line in sorted(self.nonpublic_imports):
+            issues.add(line, _Rule.IMP_NPUB)
         for line in sorted(self.typing_imports):
             issues.add(line, _Rule.IMP_TYPE)
         for line in sorted(self.wildcard_imports):
@@ -695,6 +704,12 @@ class _FunctionBodyFacts(ast.NodeVisitor):
                 alias.asname or alias.name.split(".", 1)[0],
                 alias.end_lineno or alias.lineno,
             )
+            if alias.name.split(".", 1)[
+                0
+            ] in sys.stdlib_module_names and _has_nonpublic_component(
+                alias.name
+            ):
+                self.nonpublic_imports.add(alias.lineno)
             if alias.name == "typing":
                 self.typing_imports.add(alias.lineno)
             if alias.name in {"typing", "typing_extensions"}:
@@ -702,10 +717,24 @@ class _FunctionBodyFacts(ast.NodeVisitor):
 
     def visit_ImportFrom(self: Self, /, node: ast.ImportFrom) -> None:
         alias: ast.alias
+        standard: bool
 
         if node.level == 0 and node.module == "__future__":
             return  # Compiler directives do not bind runtime names.
+        standard = (
+            node.level == 0
+            and node.module is not None
+            and node.module.split(".", 1)[0] in sys.stdlib_module_names
+        )
+        if (
+            standard
+            and node.module is not None
+            and _has_nonpublic_component(node.module)
+        ):
+            self.nonpublic_imports.add(node.lineno)
         for alias in node.names:
+            if standard and _has_nonpublic_component(alias.name):
+                self.nonpublic_imports.add(alias.lineno)
             if node.level == 0 and node.module == "collections.abc":
                 self.abc_imports.add(alias.lineno)
             if alias.name == "*":

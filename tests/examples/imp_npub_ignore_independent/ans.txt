@@ -1,0 +1,3 @@
+3: IMP-TYPE: members of typing should be imported directly!
+4: IMP-ABC: collections.abc should be imported as a module!
+5: IMP-WILD: wildcard imports should not be used!

@@ -6,3 +6,5 @@ def outer():
     def inner():
         if True:
             pass
+import _io
+from argparse import _Action
